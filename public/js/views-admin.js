@@ -25,7 +25,7 @@
               <form id="admin-login-form">
                 <div class="form-group" style="margin-bottom:14px;">
                   <label for="adm-user">Username Admin</label>
-                  <input type="text" id="adm-user" class="form-control" placeholder="admin" required autocomplete="username" />
+                  <input type="text" id="adm-user" class="form-control" placeholder="Masukkan username admin" required autocomplete="username" />
                 </div>
                 <div class="form-group" style="margin-bottom:18px;">
                   <label for="adm-pass">Password Admin</label>
@@ -35,14 +35,6 @@
                   ${Icon('shield', 18)} Masuk Panel Admin
                 </button>
               </form>
-
-              <div class="alert alert-warning" style="margin-top:18px;">
-                ${Icon('key', 18)}
-                <div style="font-size:0.82rem;">
-                  <strong>Kredensial Default Localhost:</strong><br/>
-                  Username: <code>admin</code> | Password: <code>admin123</code>
-                </div>
-              </div>
             </div>
           </div>
         </div>

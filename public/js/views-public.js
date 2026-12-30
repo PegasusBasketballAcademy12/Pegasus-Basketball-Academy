@@ -193,32 +193,20 @@
       <!-- GALERI DOKUMENTASI GOOGLE DRIVE PREVIEW -->
       <section class="section section-alt">
         <div class="container">
-          <div class="section-head">
-            <div>
-              <div class="section-eyebrow">Google Drive Integrated</div>
-              <h2 class="section-title">Galeri & Dokumentasi Klub</h2>
-              <p class="section-desc">Dokumentasi foto & video latihan serta turnamen tersimpan rapi dan terintegrasi dengan Google Drive resmi Pegasus Basketball Academy.</p>
+          <div class="drive-banner" style="margin-bottom:0;">
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div style="width:58px;height:58px;border-radius:14px;background:rgba(255,208,44,0.18);border:2px solid var(--gold-400);display:flex;align-items:center;justify-content:center;color:var(--gold-400);flex-shrink:0;">
+                ${Icon('folder', 28)}
+              </div>
+              <div>
+                <div style="font-size:0.74rem;font-weight:800;letter-spacing:0.12em;color:var(--gold-400);text-transform:uppercase;">Google Drive Integrated</div>
+                <h2 style="font-family:var(--font-display);font-size:1.7rem;margin:2px 0 4px;text-transform:uppercase;color:#fff;">Galeri & Dokumentasi Klub</h2>
+                <p style="margin:0;color:#cbd5e1;font-size:0.9rem;">Seluruh foto & video latihan serta turnamen tersimpan rapi di Google Drive resmi Pegasus Basketball Academy.</p>
+              </div>
             </div>
-            <button type="button" class="btn btn-blue" data-nav="galeri">
+            <button type="button" class="btn btn-gold" data-nav="galeri">
               ${Icon('folder', 16)} Buka Galeri Lengkap
             </button>
-          </div>
-          <div class="grid-3">
-            ${driveAlbums
-              .slice(0, 3)
-              .map(
-                (alb) => `
-              <a href="${esc(alb.url || settings.googleDriveFolderUrl || '#galeri')}" target="_blank" rel="noopener" class="album-card">
-                <img src="${esc(alb.cover || '/assets/event-training.jpg')}" alt="${esc(alb.title)}" loading="lazy" />
-                <div class="album-card-content">
-                  <span class="badge badge-gold">${esc(alb.category || 'Album')}</span>
-                  <h3>${esc(alb.title)}</h3>
-                  <p>${esc(alb.count || 'Dokumentasi')} • ${esc(Utils.formatDate(alb.date))}</p>
-                </div>
-              </a>
-            `
-              )
-              .join('')}
           </div>
         </div>
       </section>
@@ -368,24 +356,6 @@
                 </div>`
               : ''
           }
-
-          <h3 style="font-family:var(--font-display);font-size:1.45rem;text-transform:uppercase;color:var(--navy-900);margin:0 0 16px;">Album Dokumentasi Google Drive</h3>
-          <div class="grid-3">
-            ${albums
-              .map(
-                (alb) => `
-              <a href="${esc(alb.url || driveUrl)}" target="_blank" rel="noopener" class="album-card">
-                <img src="${esc(alb.cover || '/assets/event-training.jpg')}" alt="${esc(alb.title)}" loading="lazy" />
-                <div class="album-card-content">
-                  <span class="badge badge-gold">${esc(alb.category || 'Album')}</span>
-                  <h3>${esc(alb.title)}</h3>
-                  <p>${esc(alb.count || 'Arsip Foto')} • ${esc(Utils.formatDate(alb.date))} • Buka Drive ↗</p>
-                </div>
-              </a>
-            `
-              )
-              .join('')}
-          </div>
         </div>
       </section>
     `;
