@@ -1409,10 +1409,12 @@ table.data-table tbody tr:hover { background: #f8fafc; }
 }
 
 .kta-name {
-  font-size: 1.1rem;
+  font-size: 0.96rem;
   font-weight: 800;
-  margin-top: 6px;
+  margin-top: 5px;
+  line-height: 1.18;
   text-transform: uppercase;
+  word-break: break-word;
 }
 
 .kta-meta-grid {
