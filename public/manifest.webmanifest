@@ -1,0 +1,26 @@
+{
+  "name": "Pegasus Basketball Academy Tanah Bumbu",
+  "short_name": "Pegasus BA",
+  "description": "Portal resmi Pegasus Basketball Academy Tanah Bumbu — One For All. Jadwal latihan, registrasi online, KTA Digital, rapor capaian & galeri klub.",
+  "start_url": "/#beranda",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#051329",
+  "theme_color": "#081e3f",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
