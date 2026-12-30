@@ -20,6 +20,7 @@
     if (!res.ok) {
       const err = new Error(data.error || `Request gagal (${res.status})`);
       err.status = res.status;
+      err.code = data.code || '';
       throw err;
     }
     return data;

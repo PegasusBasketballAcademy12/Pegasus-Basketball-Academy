@@ -322,6 +322,7 @@
     d.text('DATA DIRI PESERTA', 40, 350, 12, '#081e3f', 'bold');
     const rows = [
       ['No. KTA Digital', participant.noKta],
+      ['NIK (Sesuai KIA)', participant.nik || '-'],
       ['Nama Lengkap', participant.fullName],
       ['Nama Panggilan', participant.nickname],
       ['Tempat, Tanggal Lahir', `${participant.birthPlace}, ${Utils.formatDate(participant.birthDate)}`],
@@ -452,31 +453,77 @@
     }
 
     // Center Details
-    const tx = 268;
+    const tx = 264;
+    const maxNameWidth = (W - 166 - 50) - tx - 26;
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = 'bold 16px Arial, sans-serif';
-    ctx.fillText('NOMOR KARTU TANDA ANGGOTA', tx, 212);
+    ctx.font = 'bold 15px Arial, sans-serif';
+    ctx.fillText('NOMOR KARTU TANDA ANGGOTA', tx, 206);
 
     ctx.fillStyle = '#ffd02c';
-    ctx.font = 'bold 50px "Oswald", Impact, Arial, sans-serif';
-    ctx.fillText(participant.noKta, tx, 266);
+    ctx.font = 'bold 48px "Oswald", Impact, Arial, sans-serif';
+    ctx.fillText(participant.noKta, tx, 258);
 
+    // Full name auto-resize + wrap up to 2 lines so it is NEVER truncated!
+    const fullNameUpper = String(participant.fullName || '').trim().toUpperCase();
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 31px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText(String(participant.fullName || '').toUpperCase().slice(0, 24), tx, 320);
+    let nameFontSize = 27;
+    ctx.font = `bold ${nameFontSize}px "Plus Jakarta Sans", Arial, sans-serif`;
+    if (ctx.measureText(fullNameUpper).width > maxNameWidth) {
+      nameFontSize = 23;
+      ctx.font = `bold ${nameFontSize}px "Plus Jakarta Sans", Arial, sans-serif`;
+    }
+    const nameLines = [];
+    const words = fullNameUpper.split(/\s+/);
+    let cur = '';
+    for (const w of words) {
+      const test = (cur + ' ' + w).trim();
+      if (ctx.measureText(test).width > maxNameWidth && cur) {
+        nameLines.push(cur);
+        cur = w;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) nameLines.push(cur);
 
+    // If still more than 2 lines, shrink slightly further
+    if (nameLines.length > 2) {
+      nameFontSize = 20;
+      ctx.font = `bold ${nameFontSize}px "Plus Jakarta Sans", Arial, sans-serif`;
+      nameLines.length = 0;
+      cur = '';
+      for (const w of words) {
+        const test = (cur + ' ' + w).trim();
+        if (ctx.measureText(test).width > maxNameWidth && cur) {
+          nameLines.push(cur);
+          cur = w;
+        } else {
+          cur = test;
+        }
+      }
+      if (cur) nameLines.push(cur);
+    }
+
+    const lineStep = nameFontSize + 5;
+    let ny = 298;
+    nameLines.slice(0, 2).forEach((ln) => {
+      ctx.fillText(ln, tx, ny);
+      ny += lineStep;
+    });
+
+    const extraShift = nameLines.length > 1 ? 14 : 0;
     const drawMeta = (label, val, x, y) => {
       ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 14px Arial, sans-serif';
+      ctx.font = 'bold 13px Arial, sans-serif';
       ctx.fillText(label, x, y);
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 20px Arial, sans-serif';
-      ctx.fillText(val, x, y + 25);
+      ctx.font = 'bold 19px Arial, sans-serif';
+      ctx.fillText(val, x, y + 23);
     };
-    drawMeta('KELOMPOK UMUR', participant.ageGroup || '-', tx, 366);
-    drawMeta('PANGGILAN', participant.nickname || '-', tx + 240, 366);
-    drawMeta('TEMPAT, TGL LAHIR', `${participant.birthPlace}, ${Utils.formatDate(participant.birthDate)}`, tx, 434);
-    drawMeta('NO. WA AKTIF', participant.phone || '-', tx, 498);
+    drawMeta('KELOMPOK UMUR', participant.ageGroup || '-', tx, 348 + extraShift);
+    drawMeta('PANGGILAN', participant.nickname || '-', tx + 225, 348 + extraShift);
+    drawMeta('TEMPAT, TGL LAHIR', `${participant.birthPlace}, ${Utils.formatDate(participant.birthDate)}`, tx, 412 + extraShift);
+    drawMeta('NO. WA AKTIF', participant.phone || '-', tx, 474 + extraShift);
 
     // QR Code right side
     const qrSize = 166;
@@ -768,6 +815,7 @@
       <tr>
         <td>${i + 1}</td>
         <td style="mso-number-format:'\\@';">${escX(p.noKta)}</td>
+        <td style="mso-number-format:'\\@';">${escX(p.nik || '-')}</td>
         <td style="mso-number-format:'\\@';">${escX(p.username)}</td>
         <td>${escX(p.fullName)}</td>
         <td>${escX(p.nickname)}</td>
@@ -792,6 +840,7 @@
             <tr style="background:#081e3f;color:#ffd02c;font-weight:bold;">
               <th>No</th>
               <th>No. KTA</th>
+              <th>NIK</th>
               <th>Username</th>
               <th>Nama Lengkap</th>
               <th>Nama Panggilan</th>

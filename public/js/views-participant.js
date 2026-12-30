@@ -160,6 +160,7 @@
 
               <div class="profile-kv" style="margin-bottom:22px;">
                 <div class="kv-item"><div class="kv-label">Nama Lengkap</div><div class="kv-value">${esc(participant.fullName)}</div></div>
+                <div class="kv-item"><div class="kv-label">NIK (Sesuai KIA)</div><div class="kv-value">${esc(participant.nik || '-')}</div></div>
                 <div class="kv-item"><div class="kv-label">Nama Panggilan</div><div class="kv-value">${esc(participant.nickname)}</div></div>
                 <div class="kv-item"><div class="kv-label">Tempat, Tanggal Lahir</div><div class="kv-value">${esc(participant.birthPlace)}, ${esc(Utils.formatDate(participant.birthDate))}</div></div>
                 <div class="kv-item"><div class="kv-label">Kelompok Umur</div><div class="kv-value">${esc(participant.ageGroup)}</div></div>
@@ -223,6 +224,12 @@
 
               <form id="register-form">
                 <div class="form-grid">
+                  <div class="form-group full">
+                    <label for="reg-nik">NIK (Sesuai KIA / Kartu Keluarga — 16 Digit) <span class="req">*</span></label>
+                    <input type="text" id="reg-nik" class="form-control" inputmode="numeric" maxlength="16" pattern="[0-9]{16}" placeholder="Contoh: 6310012508120001" required />
+                    <span class="form-hint">Digunakan untuk mencegah pendaftaran ganda. Jika NIK sudah terdaftar, sistem akan menolak otomatis.</span>
+                  </div>
+
                   <div class="form-group full">
                     <label for="reg-fullname">Nama Lengkap <span class="req">*</span></label>
                     <input type="text" id="reg-fullname" class="form-control" placeholder="Contoh: Muhammad Rizky Ramadhan" required />
@@ -337,6 +344,11 @@
       </section>
     `;
 
+    const nikInput = container.querySelector('#reg-nik');
+    nikInput.addEventListener('input', () => {
+      nikInput.value = nikInput.value.replace(/\D/g, '').slice(0, 16);
+    });
+
     const birthInput = container.querySelector('#reg-birthdate');
     const ageGroupSelect = container.querySelector('#reg-agegroup');
     birthInput.addEventListener('change', () => {
@@ -372,6 +384,13 @@
         return;
       }
 
+      const nikVal = nikInput.value.replace(/\D/g, '').trim();
+      if (nikVal.length !== 16) {
+        Utils.toast('NIK wajib diisi tepat 16 digit angka sesuai KIA / KK.', 'error');
+        nikInput.focus();
+        return;
+      }
+
       btn.disabled = true;
       btn.textContent = 'Memproses registrasi...';
       try {
@@ -386,6 +405,7 @@
         }
 
         const res = await API.register({
+          nik: nikVal,
           fullName: container.querySelector('#reg-fullname').value.trim(),
           nickname: container.querySelector('#reg-nickname').value.trim(),
           phone: container.querySelector('#reg-phone').value.trim(),
@@ -409,7 +429,31 @@
         renderRegistration(container, state);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } catch (err) {
-        Utils.toast(err.message, 'error');
+        if (err.status === 409 || err.code === 'DUPLICATE_NIK') {
+          const waUrl = Utils.waLink(
+            state.publicData.settings.adminPhone || '6281258482194',
+            `Halo Admin Pegasus Basketball Academy, saya mencoba registrasi namun NIK ${nikVal} sudah terdaftar sebagai anggota PBA. Mohon bantuannya.`
+          );
+          Utils.openModal(`
+            <div style="text-align:center;padding:8px 0;">
+              <div style="width:64px;height:64px;border-radius:50%;background:#fef3c7;color:#b45309;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+                ${Icon('shield', 32)}
+              </div>
+              <h2 style="font-family:var(--font-display);font-size:1.65rem;text-transform:uppercase;color:var(--navy-900);margin:0 0 10px;">Anda Sudah Terdaftar!</h2>
+              <p style="color:var(--ink-700);font-size:0.96rem;margin:0 0 20px;line-height:1.6;">
+                <strong>Anda sudah terdaftar sebagai anggota PBA.</strong><br/>
+                NIK <code>${esc(nikVal)}</code> sudah ada di database kami.<br/>
+                Silakan hubungi admin jika perlu bantuan.
+              </p>
+              <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+                <a href="${esc(waUrl)}" target="_blank" rel="noopener" class="btn btn-gold btn-lg">${Icon('whatsapp', 18)} Hubungi Admin</a>
+                <button type="button" class="btn btn-outline btn-lg" onclick="Utils.closeModal()">Tutup</button>
+              </div>
+            </div>
+          `);
+        } else {
+          Utils.toast(err.message, 'error');
+        }
         btn.disabled = false;
         btn.innerHTML = `${Icon('checkCircle', 18)} Daftar & Buat PDF Data Diri`;
       }
@@ -544,6 +588,7 @@
           </div>
           <div class="profile-kv">
             <div class="kv-item"><div class="kv-label">No. KTA Digital</div><div class="kv-value" style="color:var(--red-600);">${esc(participant.noKta)}</div></div>
+            <div class="kv-item"><div class="kv-label">NIK (Sesuai KIA)</div><div class="kv-value">${esc(participant.nik || '-')}</div></div>
             <div class="kv-item"><div class="kv-label">Username Login</div><div class="kv-value">${esc(participant.username)}</div></div>
             <div class="kv-item"><div class="kv-label">Nama Lengkap</div><div class="kv-value">${esc(participant.fullName)}</div></div>
             <div class="kv-item"><div class="kv-label">Nama Panggilan</div><div class="kv-value">${esc(participant.nickname)}</div></div>

@@ -253,6 +253,7 @@
       <p style="font-size:0.84rem;color:var(--ink-500);margin:0 0 16px;">Admin dapat menambahkan atlet baru secara manual. No. KTA (<code>PBA...</code>), Username, dan Password awal (<code>PBA123</code>) otomatis dibuat.</p>
       <form id="adm-add-p-form">
         <div class="form-grid">
+          <div class="form-group full"><label>NIK (Sesuai KIA — 16 Digit, Opsional untuk Manual)</label><input type="text" id="ap-nik" class="form-control" inputmode="numeric" maxlength="16" placeholder="16 digit angka" /></div>
           <div class="form-group full"><label>Nama Lengkap <span class="req">*</span></label><input type="text" id="ap-name" class="form-control" required /></div>
           <div class="form-group"><label>Nama Panggilan <span class="req">*</span></label><input type="text" id="ap-nick" class="form-control" required /></div>
           <div class="form-group"><label>No. WA Aktif <span class="req">*</span></label><input type="tel" id="ap-phone" class="form-control" required /></div>
@@ -307,6 +308,7 @@
           photoDataUrl = processed.dataUrl;
         }
         const res = await API.adminCreateParticipant({
+          nik: document.getElementById('ap-nik').value.replace(/\D/g, '').trim(),
           fullName: document.getElementById('ap-name').value.trim(),
           nickname: document.getElementById('ap-nick').value.trim(),
           phone: document.getElementById('ap-phone').value.trim(),
@@ -344,6 +346,7 @@
       }
       <form id="adm-edit-p-form">
         <div class="form-grid">
+          <div class="form-group full"><label>NIK (Sesuai KIA — 16 Digit)</label><input type="text" id="ep-nik" class="form-control" inputmode="numeric" maxlength="16" value="${esc(p.nik || '')}" placeholder="16 digit angka" /></div>
           <div class="form-group full"><label>Nama Lengkap <span class="req">*</span></label><input type="text" id="ep-name" class="form-control" value="${esc(p.fullName)}" required /></div>
           <div class="form-group"><label>Nama Panggilan <span class="req">*</span></label><input type="text" id="ep-nick" class="form-control" value="${esc(p.nickname)}" required /></div>
           <div class="form-group"><label>No. WA Aktif <span class="req">*</span></label><input type="tel" id="ep-phone" class="form-control" value="${esc(p.phone)}" required /></div>
@@ -383,6 +386,7 @@
       btn.textContent = 'Menyimpan...';
       try {
         const payload = {
+          nik: document.getElementById('ep-nik').value.replace(/\D/g, '').trim(),
           fullName: document.getElementById('ep-name').value.trim(),
           nickname: document.getElementById('ep-nick').value.trim(),
           phone: document.getElementById('ep-phone').value.trim(),
@@ -423,6 +427,7 @@
       ? participants.filter(
           (p) =>
             p.fullName.toLowerCase().includes(search) ||
+            (p.nik || '').toLowerCase().includes(search) ||
             p.noKta.toLowerCase().includes(search) ||
             p.username.toLowerCase().includes(search) ||
             p.ageGroup.toLowerCase().includes(search)
@@ -472,7 +477,7 @@
                             ? `<img src="${esc(p.photoPath)}" alt="" style="width:36px;height:44px;border-radius:6px;object-fit:cover;border:1.5px solid var(--gold-500);flex-shrink:0;" onerror="this.outerHTML='<div title=&quot;Format foto tidak terbaca (${esc(p.photoFileName || 'HEIC')}). Klik Edit untuk ganti JPG/PNG.&quot; style=&quot;width:36px;height:44px;border-radius:6px;background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.62rem;flex-shrink:0;text-align:center;&quot;>HEIC</div>'" />`
                             : `<div style="width:36px;height:44px;border-radius:6px;background:var(--navy-900);color:var(--gold-400);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.78rem;flex-shrink:0;">${esc((p.nickname || 'P').slice(0, 2).toUpperCase())}</div>`
                         }
-                        <div><strong>${esc(p.fullName)}</strong><br/><span style="font-size:0.76rem;color:var(--ink-500);">Panggilan: ${esc(p.nickname)}</span></div>
+                        <div><strong>${esc(p.fullName)}</strong><br/><span style="font-size:0.76rem;color:var(--ink-500);">Panggilan: ${esc(p.nickname)}${p.nik ? ` • NIK: <code>${esc(p.nik)}</code>` : ''}</span></div>
                       </div>
                     </td>
                     <td>${esc(p.birthPlace)}, ${esc(Utils.formatDate(p.birthDate))}<br/><span style="font-size:0.76rem;color:var(--ink-500);">${esc(Utils.calcAge(p.birthDate))} thn</span></td>
