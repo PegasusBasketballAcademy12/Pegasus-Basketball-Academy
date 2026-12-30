@@ -79,7 +79,9 @@
     adminSaveEventRegConfig: (payload) =>
       request('/api/admin/event-reg-config', { method: 'PUT', body: JSON.stringify(payload) }, 'admin'),
     adminDeleteEventReg: (id) =>
-      request(`/api/admin/event-registrations/${encodeURIComponent(id)}`, { method: 'DELETE' }, 'admin')
+      request(`/api/admin/event-registrations/${encodeURIComponent(id)}`, { method: 'DELETE' }, 'admin'),
+    adminStorageUsage: () =>
+      request('/api/admin/storage-usage', {}, 'admin')
   };
 
   window.Utils = {
@@ -141,7 +143,29 @@
         reader.readAsDataURL(file);
       });
     },
-    preparePhotoForUpload(file, maxWidth = 800, maxHeight = 1000) {
+    formatBytes(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024) return `${b} B`;
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    },
+    compressImageForUpload(file, opts = {}) {
+      const maxWidth = opts.maxWidth || 1200;
+      const maxHeight = opts.maxHeight || 1200;
+      const quality = opts.quality || 0.78;
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+
+      if (isPdf) {
+        return this.readFileAsDataUrl(file).then((dataUrl) => ({
+          dataUrl,
+          fileName: file.name || 'dokumen.pdf',
+          originalBytes: file.size || 0,
+          compressedBytes: file.size || 0,
+          isCompressed: false
+        }));
+      }
+
       return new Promise((resolve, reject) => {
         const isHeic = /\.(heic|heif)$/i.test(file.name || '') || /image\/hei[cf]/i.test(file.type || '');
         const objUrl = URL.createObjectURL(file);
@@ -157,16 +181,32 @@
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#081e3f';
+            ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, w, h);
             ctx.drawImage(img, 0, 0, w, h);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-            const baseName = String(file.name || 'foto-atlet').replace(/\.[^.]+$/, '');
+
+            // Smart compression: lower quality slightly if still > 220 KB
+            let q = quality;
+            let dataUrl = canvas.toDataURL('image/jpeg', q);
+            const approxBytes = (du) => Math.round(((du.length - du.indexOf(',') - 1) * 3) / 4);
+            while (approxBytes(dataUrl) > (opts.targetMaxBytes || 240 * 1024) && q > 0.45) {
+              q -= 0.08;
+              dataUrl = canvas.toDataURL('image/jpeg', q);
+            }
+
+            const baseName = String(file.name || 'gambar').replace(/\.[^.]+$/, '');
+            const compressedBytes = approxBytes(dataUrl);
             URL.revokeObjectURL(objUrl);
-            resolve({ dataUrl, fileName: `${baseName}.jpg` });
+            resolve({
+              dataUrl,
+              fileName: `${baseName}.jpg`,
+              originalBytes: file.size || compressedBytes,
+              compressedBytes,
+              isCompressed: true
+            });
           } catch (err) {
             URL.revokeObjectURL(objUrl);
-            reject(new Error('Gagal memproses foto. Silakan pilih file JPG atau PNG.'));
+            reject(new Error('Gagal mengompres gambar. Silakan pilih file JPG atau PNG.'));
           }
         };
         img.onerror = () => {
@@ -174,10 +214,18 @@
           if (isHeic) {
             reject(new Error('Format foto HEIC (iPhone) tidak dapat dibaca oleh browser ini. Silakan ubah ke JPG/PNG (atau screenshot foto tersebut) lalu upload kembali.'));
           } else {
-            reject(new Error('File foto tidak valid atau rusak. Gunakan format JPG, PNG, atau WEBP.'));
+            reject(new Error('File gambar tidak valid atau rusak. Gunakan format JPG, PNG, atau WEBP.'));
           }
         };
         img.src = objUrl;
+      });
+    },
+    preparePhotoForUpload(file, maxWidth = 640, maxHeight = 800) {
+      return this.compressImageForUpload(file, {
+        maxWidth,
+        maxHeight,
+        quality: 0.78,
+        targetMaxBytes: 120 * 1024
       });
     },
     waLink(phone, text = '') {

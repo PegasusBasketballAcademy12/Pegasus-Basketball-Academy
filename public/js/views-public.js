@@ -702,8 +702,9 @@
         let docFileName = '';
         const f = container.querySelector('#er-file').files[0];
         if (f) {
-          docFileName = f.name;
-          docDataUrl = await Utils.readFileAsDataUrl(f);
+          const processed = await Utils.compressImageForUpload(f, { maxWidth: 1200, maxHeight: 1200, quality: 0.78, targetMaxBytes: 220 * 1024 });
+          docFileName = processed.fileName;
+          docDataUrl = processed.dataUrl;
         }
         const res = await API.eventRegister({
           teamOrName: container.querySelector('#er-team').value.trim(),

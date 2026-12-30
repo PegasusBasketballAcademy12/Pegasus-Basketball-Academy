@@ -300,7 +300,11 @@
       try {
         let docDataUrl = '', docFileName = '', photoDataUrl = '', photoFileName = '';
         const df = document.getElementById('ap-doc').files[0];
-        if (df) { docFileName = df.name; docDataUrl = await Utils.readFileAsDataUrl(df); }
+        if (df) {
+          const dp = await Utils.compressImageForUpload(df, { maxWidth: 1200, maxHeight: 1200, quality: 0.78, targetMaxBytes: 220 * 1024 });
+          docFileName = dp.fileName;
+          docDataUrl = dp.dataUrl;
+        }
         const pf = document.getElementById('ap-photo').files[0];
         if (pf) {
           const processed = await Utils.preparePhotoForUpload(pf);
@@ -398,8 +402,9 @@
         };
         const df = document.getElementById('ep-doc').files[0];
         if (df) {
-          payload.docFileName = df.name;
-          payload.docDataUrl = await Utils.readFileAsDataUrl(df);
+          const dp = await Utils.compressImageForUpload(df, { maxWidth: 1200, maxHeight: 1200, quality: 0.78, targetMaxBytes: 220 * 1024 });
+          payload.docFileName = dp.fileName;
+          payload.docDataUrl = dp.dataUrl;
         }
         const pf = document.getElementById('ep-photo').files[0];
         if (pf) {
@@ -891,8 +896,9 @@
         let imageDataUrl = '';
         let imageFileName = '';
         if (fileInput.files[0]) {
-          imageFileName = fileInput.files[0].name;
-          imageDataUrl = await Utils.readFileAsDataUrl(fileInput.files[0]);
+          const ip = await Utils.compressImageForUpload(fileInput.files[0], { maxWidth: 1280, maxHeight: 900, quality: 0.80, targetMaxBytes: 240 * 1024 });
+          imageFileName = ip.fileName;
+          imageDataUrl = ip.dataUrl;
         }
         const res = await API.adminCreateEvent({
           title: el.querySelector('#ev-title').value.trim(),
@@ -1242,6 +1248,115 @@
     });
   }
 
+  // ==================== TAB: MONITOR KAPASITAS STORAGE SUPABASE ====================
+  async function renderStorageTab(el, state) {
+    el.innerHTML = `<div class="card card-pad" style="text-align:center;color:var(--ink-500);">Menghitung kapasitas storage Supabase...</div>`;
+    try {
+      const st = state.storageUsage || (await API.adminStorageUsage());
+      state.storageUsage = st;
+      const barColor = st.percentUsed >= 85 ? '#dc2626' : st.percentUsed >= 60 ? '#d97706' : '#16a34a';
+      const bucketLabels = {
+        documents: 'Dokumen KIA / KK / Roster',
+        'participant-photos': 'Foto Peserta (KTA)',
+        'event-posters': 'Poster Event & Prestasi'
+      };
+
+      el.innerHTML = `
+        <div class="card card-pad" style="margin-bottom:22px;border-top:5px solid ${barColor};">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+            <div>
+              <span class="badge ${st.percentUsed >= 85 ? 'badge-red' : st.percentUsed >= 60 ? 'badge-gold' : 'badge-green'}">Supabase Storage Free Plan (1 GB)</span>
+              <h2 style="font-family:var(--font-display);font-size:1.55rem;text-transform:uppercase;color:var(--navy-900);margin:6px 0 2px;">Kapasitas Storage Terpakai</h2>
+              <p style="margin:0;font-size:0.86rem;color:var(--ink-500);">Seluruh gambar registrasi & event kini otomatis dikompres agar tetap tajam namun sangat hemat storage.</p>
+            </div>
+            <button type="button" class="btn btn-blue btn-sm" id="btn-refresh-storage">${Icon('refresh', 15)} Muat Ulang</button>
+          </div>
+
+          <div class="grid-4" style="margin-bottom:18px;">
+            <div class="kv-item" style="text-align:center;">
+              <div class="kv-label">Terpakai</div>
+              <div class="kv-value" style="font-size:1.5rem;color:${barColor};">${esc(Utils.formatBytes(st.totalBytes))}</div>
+            </div>
+            <div class="kv-item" style="text-align:center;">
+              <div class="kv-label">Sisa Kapasitas</div>
+              <div class="kv-value" style="font-size:1.5rem;color:var(--navy-900);">${esc(Utils.formatBytes(st.remainingBytes))}</div>
+            </div>
+            <div class="kv-item" style="text-align:center;">
+              <div class="kv-label">Persentase</div>
+              <div class="kv-value" style="font-size:1.5rem;color:${barColor};">${esc(st.percentUsed)}%</div>
+            </div>
+            <div class="kv-item" style="text-align:center;">
+              <div class="kv-label">Total File</div>
+              <div class="kv-value" style="font-size:1.5rem;color:var(--blue-700);">${esc(st.totalFiles)} File</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:8px;display:flex;justify-content:space-between;font-size:0.8rem;font-weight:700;color:var(--ink-700);">
+            <span>${esc(Utils.formatBytes(st.totalBytes))} terpakai</span>
+            <span>Kuota: ${esc(Utils.formatBytes(st.quotaBytes))}</span>
+          </div>
+          <div style="height:18px;border-radius:99px;background:#e2e8f0;overflow:hidden;">
+            <div style="height:100%;width:${Math.max(st.totalBytes > 0 ? 1 : 0, Math.min(100, st.percentUsed))}%;background:${barColor};border-radius:99px;transition:width 0.4s ease;"></div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:22px;">
+          ${(st.buckets || [])
+            .map(
+              (b) => `
+            <div class="card card-pad" style="border-left:5px solid ${b.isPublic ? 'var(--blue-600)' : 'var(--gold-500)'};">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span class="badge ${b.isPublic ? 'badge-blue' : 'badge-gold'}">${b.isPublic ? 'Publik' : 'Privat'}</span>
+                <span style="font-size:0.8rem;color:var(--ink-500);font-weight:700;">${esc(b.fileCount)} file</span>
+              </div>
+              <h3 style="font-family:var(--font-display);font-size:1.2rem;text-transform:uppercase;color:var(--navy-900);margin:4px 0;">${esc(b.label || bucketLabels[b.id] || b.id)}</h3>
+              <div style="font-family:var(--font-display);font-size:1.65rem;color:var(--navy-900);font-weight:700;">${esc(Utils.formatBytes(b.totalBytes))}</div>
+              <div style="font-size:0.75rem;color:var(--ink-500);">Bucket: <code>${esc(b.id)}</code></div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+
+        <div class="card card-pad">
+          <h3 style="font-family:var(--font-display);font-size:1.3rem;text-transform:uppercase;color:var(--navy-900);margin:0 0 12px;">Daftar File Terbesar (Top 20)</h3>
+          ${
+            (st.largestFiles || []).length
+              ? `<div class="table-wrap">
+                  <table class="data-table">
+                    <thead><tr><th>#</th><th>Bucket</th><th>Nama File</th><th>Ukuran</th><th>Diunggah</th></tr></thead>
+                    <tbody>
+                      ${st.largestFiles
+                        .map(
+                          (f, idx) => `
+                        <tr>
+                          <td>${idx + 1}</td>
+                          <td><span class="badge ${f.bucket === 'documents' ? 'badge-gold' : 'badge-blue'}">${esc(f.bucket)}</span></td>
+                          <td style="font-size:0.82rem;word-break:break-all;">${esc(f.name)}</td>
+                          <td><strong>${esc(Utils.formatBytes(f.size))}</strong></td>
+                          <td style="font-size:0.8rem;color:var(--ink-500);">${esc(f.updatedAt ? Utils.formatDate(f.updatedAt) : '-')}</td>
+                        </tr>
+                      `
+                        )
+                        .join('')}
+                    </tbody>
+                  </table>
+                </div>`
+              : `<div class="empty-state">Belum ada file tersimpan di Supabase Storage.</div>`
+          }
+        </div>
+      `;
+
+      el.querySelector('#btn-refresh-storage').addEventListener('click', async () => {
+        state.storageUsage = null;
+        await renderStorageTab(el, state);
+        Utils.toast('Data kapasitas storage diperbarui.');
+      });
+    } catch (err) {
+      el.innerHTML = `<div class="alert alert-danger">${Icon('shield', 18)} <div>Gagal membaca kapasitas storage: ${esc(err.message)}</div></div>`;
+    }
+  }
+
   // ==================== MAIN ADMIN RENDER ====================
   function renderAdmin(container, state) {
     if (!state.adminData || !API.getToken('admin')) {
@@ -1276,6 +1391,7 @@
             <button type="button" class="tab-btn ${activeTab === 'attendance' ? 'active' : ''}" data-atab="attendance">${Icon('clipboard', 16)} Presensi Kehadiran</button>
             <button type="button" class="tab-btn ${activeTab === 'participants' ? 'active' : ''}" data-atab="participants">${Icon('users', 16)} Data Peserta (${d.participants.length})</button>
             <button type="button" class="tab-btn ${activeTab === 'grades' ? 'active' : ''}" data-atab="grades">${Icon('chart', 16)} Nilai Semester & Reset Password</button>
+            <button type="button" class="tab-btn ${activeTab === 'storage' ? 'active' : ''}" data-atab="storage">${Icon('folder', 16)} Storage</button>
             <button type="button" class="tab-btn ${activeTab === 'settings' ? 'active' : ''}" data-atab="settings">${Icon('settings', 16)} Pengaturan & Google Drive</button>
           </div>
 
@@ -1292,6 +1408,7 @@
     else if (activeTab === 'attendance') renderAttendanceTab(tabEl, state, reRender);
     else if (activeTab === 'participants') renderParticipantsTab(tabEl, state, reRender);
     else if (activeTab === 'grades') renderGradesTab(tabEl, state, reRender);
+    else if (activeTab === 'storage') renderStorageTab(tabEl, state);
     else if (activeTab === 'settings') renderSettingsTab(tabEl, state, reRender);
 
     container.querySelectorAll('#adm-tabs .tab-btn').forEach((btn) => {

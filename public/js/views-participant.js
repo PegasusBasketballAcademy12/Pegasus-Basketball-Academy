@@ -281,9 +281,9 @@
                     <label class="file-drop" for="reg-docfile">
                       <div style="color:var(--blue-600);">${Icon('upload', 28)}</div>
                       <div style="font-weight:700;color:var(--navy-900);">Klik untuk pilih file dokumen</div>
-                      <div class="form-hint">Format: JPG, PNG, WEBP, atau PDF (Maks. 5 MB)</div>
+                      <div class="form-hint">Format: JPG, PNG, WEBP (otomatis dikompres hemat storage), atau PDF</div>
                       <div class="file-drop-name" id="reg-file-name">Belum ada file dipilih</div>
-                      <input type="file" id="reg-docfile" accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf" required />
+                      <input type="file" id="reg-docfile" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" required />
                     </label>
                   </div>
 
@@ -392,9 +392,21 @@
       }
 
       btn.disabled = true;
-      btn.textContent = 'Memproses registrasi...';
+      btn.textContent = 'Mengompres & memproses...';
       try {
-        const docDataUrl = await Utils.readFileAsDataUrl(file);
+        const docProcessed = await Utils.compressImageForUpload(file, {
+          maxWidth: 1200,
+          maxHeight: 1200,
+          quality: 0.78,
+          targetMaxBytes: 220 * 1024
+        });
+        const docDataUrl = docProcessed.dataUrl;
+        const docFileName = docProcessed.fileName;
+        let savedInfo = '';
+        if (docProcessed.isCompressed && docProcessed.originalBytes > docProcessed.compressedBytes) {
+          savedInfo = `Dokumen: ${Utils.formatBytes(docProcessed.originalBytes)} → ${Utils.formatBytes(docProcessed.compressedBytes)}`;
+        }
+
         let photoDataUrl = '';
         let photoFileName = '';
         const pFile = photoInput.files[0];
@@ -402,6 +414,9 @@
           const processed = await Utils.preparePhotoForUpload(pFile);
           photoFileName = processed.fileName;
           photoDataUrl = processed.dataUrl;
+          if (processed.isCompressed && processed.originalBytes > processed.compressedBytes) {
+            savedInfo += `${savedInfo ? ' | ' : ''}Foto: ${Utils.formatBytes(processed.originalBytes)} → ${Utils.formatBytes(processed.compressedBytes)}`;
+          }
         }
 
         const res = await API.register({
@@ -413,7 +428,7 @@
           birthDate: birthInput.value,
           ageGroup: ageGroupSelect.value,
           docType: container.querySelector('#reg-doctype').value,
-          docFileName: file.name,
+          docFileName,
           docDataUrl,
           photoFileName,
           photoDataUrl
@@ -421,7 +436,7 @@
 
         state.lastRegistration = res;
         await App.refreshPublicData();
-        Utils.toast(`Registrasi berhasil! No. KTA: ${res.participant.noKta}`);
+        Utils.toast(`Registrasi berhasil! No. KTA: ${res.participant.noKta}${savedInfo ? ` (${savedInfo})` : ''}`);
         // Auto-download PDF Data Diri
         try {
           await PDF.downloadRegistrationPdf(res.participant, res.initialPassword, state.publicData.settings);
