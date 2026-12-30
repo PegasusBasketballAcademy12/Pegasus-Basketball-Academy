@@ -1,0 +1,9 @@
+{
+  "name": "pegasus-basketball-academy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Website resmi Pegasus Basketball Academy Tanah Bumbu dengan backend Supabase & Vercel Serverless.",
+  "engines": {
+    "node": ">=18"
+  }
+}
