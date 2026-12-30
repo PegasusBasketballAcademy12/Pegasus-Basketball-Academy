@@ -11,7 +11,7 @@
         adminPhone: '6281258482194',
         adminDisplayPhone: '081258482194',
         email: 'academypegasus9@gmail.com',
-        address: 'GOR Bersujud, Jl. Dharma Praja, Gunung Tinggi, Batulicin, Tanah Bumbu',
+        address: 'Lapangan Semi Indoor Hutan Kota Batulicin\nLapangan Bima Sakti Kodeco Simpang Empat',
         officeHours: 'Senin – Minggu, 15.00 – 21.00 WITA',
         eventRegVisible: true,
         socialVisible: true,
@@ -213,7 +213,7 @@
             <ul class="footer-contact-list">
               <li>${Icon('phone', 17)} <div><strong>Admin / WhatsApp:</strong><br/><a href="${esc(Utils.waLink(s.adminPhone || '6281258482194', 'Halo Admin Pegasus Basketball Academy!'))}" target="_blank" rel="noopener" style="color:var(--gold-400);font-weight:700;">${esc(s.adminDisplayPhone || '081258482194')}</a></div></li>
               <li>${Icon('mail', 17)} <div>${esc(s.email || 'academypegasus9@gmail.com')}</div></li>
-              <li>${Icon('mapPin', 17)} <div>${esc(s.address || 'Lapangan Semi Indoor Hutan Kota & Lapangan Bima Sakti Kodeko, Tanah Bumbu')}</div></li>
+              <li>${Icon('mapPin', 17)} <div style="white-space:pre-line;">${esc(s.address || 'Lapangan Semi Indoor Hutan Kota Batulicin\nLapangan Bima Sakti Kodeco Simpang Empat')}</div></li>
             </ul>
             ${
               s.socialVisible !== false

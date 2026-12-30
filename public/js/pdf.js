@@ -299,7 +299,7 @@
     if (crest) d.image('Im1', 36, 22, 74, 74);
     d.text('PEGASUS BASKETBALL ACADEMY', 124, 52, 20, '#ffd02c', 'bold');
     d.text('TANAH BUMBU  |  "ONE FOR ALL"', 124, 74, 11, '#ffffff', 'bold');
-    d.text(settings.address || 'Lapangan Semi Indoor Hutan Kota & Bima Sakti Kodeko, Tanah Bumbu', 124, 92, 8.2, '#cbd5e1', 'regular');
+    d.text((settings.address || 'Lapangan Semi Indoor Hutan Kota Batulicin | Lapangan Bima Sakti Kodeco Simpang Empat').replace(/\r?\n/g, ' | '), 124, 92, 7.6, '#cbd5e1', 'regular');
 
     d.text('BUKTI REGISTRASI & KARTU AKSES PESERTA', 40, 162, 16, '#081e3f', 'bold');
     d.text(`Dicetak pada: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}`, 40, 180, 9.5, '#64748b', 'regular');
@@ -753,7 +753,7 @@
     ctx.textAlign = 'left';
     const infoItems = [
       ['TANGGAL PELAKSANAAN', Utils.formatDate(cfg.date)],
-      ['LOKASI PERTANDINGAN', cfg.location || 'GOR Bersujud, Tanah Bumbu'],
+      ['LOKASI PERTANDINGAN', cfg.location || 'Lapangan Semi Indoor Hutan Kota Batulicin'],
       ['BIAYA PENDAFTARAN', cfg.fee || 'Sesuai Kategori']
     ];
     let iy = boxY;

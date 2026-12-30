@@ -816,7 +816,7 @@
             <div class="form-grid" style="margin-bottom:12px;">
               <div class="form-group">
                 <label for="ev-loc">Lokasi</label>
-                <input type="text" id="ev-loc" class="form-control" placeholder="GOR Bersujud Tanah Bumbu" />
+                <input type="text" id="ev-loc" class="form-control" placeholder="Lapangan Semi Indoor Hutan Kota Batulicin" />
               </div>
               <div class="form-group">
                 <label for="ev-badge">Badge Hasil / Label</label>
@@ -993,8 +993,8 @@
               <input type="text" id="st-hours" class="form-control" value="${esc(settings.officeHours || '')}" />
             </div>
             <div class="form-group full">
-              <label for="st-addr">Alamat Lapangan / Markas</label>
-              <input type="text" id="st-addr" class="form-control" value="${esc(settings.address || '')}" />
+              <label for="st-addr">Alamat Lapangan / Markas (1 baris per lapangan)</label>
+              <textarea id="st-addr" class="form-control" rows="2">${esc(settings.address || '')}</textarea>
             </div>
 
             <div class="form-group full" style="margin-top:8px;padding-top:16px;border-top:1px solid var(--border);">
@@ -1065,7 +1065,7 @@
     const cfg = state.adminData.eventRegConfig || {
       eventName: 'Pegasus Cup Tanah Bumbu 2027',
       date: '2027-02-15',
-      location: 'GOR Bersujud, Batulicin, Tanah Bumbu',
+      location: 'Lapangan Semi Indoor Hutan Kota Batulicin',
       fee: 'Rp 250.000 / Tim',
       description: '',
       categories: ['KU-10 (Mini)', 'KU-12 (SD)', 'KU-14 (SMP)', 'KU-16 (SMA)', 'KU-18 (Pelajar)', '3x3 Basketball']

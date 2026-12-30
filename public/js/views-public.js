@@ -426,7 +426,13 @@
             <div class="grid-3">
               <div>
                 <div style="font-size:0.78rem;color:#cbd5e1;font-weight:700;text-transform:uppercase;">Alamat Latihan</div>
-                <div style="margin-top:4px;font-weight:600;">${esc(settings.address)}</div>
+                <div style="margin-top:4px;font-weight:600;line-height:1.6;">
+                  ${esc(settings.address || 'Lapangan Semi Indoor Hutan Kota Batulicin\nLapangan Bima Sakti Kodeco Simpang Empat')
+                    .split(/\r?\n/)
+                    .filter(Boolean)
+                    .map((ln) => `<div>• ${ln.replace(/^[•\-]\s*/, '')}</div>`)
+                    .join('')}
+                </div>
               </div>
               <div>
                 <div style="font-size:0.78rem;color:#cbd5e1;font-weight:700;text-transform:uppercase;">Nomor Admin / WhatsApp</div>
@@ -537,7 +543,7 @@
     const cfg = eventRegConfig || {
       eventName: 'Pegasus Cup Tanah Bumbu 2027',
       date: '2027-02-15',
-      location: 'GOR Bersujud, Batulicin, Tanah Bumbu',
+      location: 'Lapangan Semi Indoor Hutan Kota Batulicin',
       fee: 'Sesuai Kategori',
       description: 'Daftarkan tim atau peserta Anda untuk mengikuti event resmi Pegasus Basketball Academy Tanah Bumbu.',
       categories: ['KU-10 (Mini)', 'KU-12 (SD)', 'KU-14 (SMP)', 'KU-16 (SMA)', 'KU-18 (Pelajar)', '3x3 Basketball']
