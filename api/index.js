@@ -642,6 +642,85 @@ module.exports = async (req, res) => {
       const adminAuth = getAuthPayload(req, 'admin');
       if (!adminAuth) return sendJson(res, 401, { error: 'Akses ditolak. Silakan login sebagai Admin.' });
 
+      if (route === '/api/admin/storage-usage' && method === 'GET') {
+        const quotaBytes = 1024 * 1024 * 1024; // 1 GB kuota Supabase Free Tier
+        const bucketsMeta = [
+          { id: 'documents', label: 'Dokumen KIA / KK / Roster', isPublic: false },
+          { id: 'participant-photos', label: 'Foto Peserta (KTA)', isPublic: true },
+          { id: 'event-posters', label: 'Poster Event & Prestasi', isPublic: true }
+        ];
+
+        async function listBucketFiles(bucketId, prefix = '') {
+          const collected = [];
+          let offset = 0;
+          const limit = 100;
+          for (let page = 0; page < 10; page++) {
+            const res = await fetch(`${SUPABASE_URL}/storage/v1/object/list/${bucketId}`, {
+              method: 'POST',
+              headers: {
+                apikey: SUPABASE_KEY,
+                'User-Agent': USER_AGENT,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ prefix, limit, offset, sortBy: { column: 'updated_at', order: 'desc' } })
+            });
+            if (!res.ok) break;
+            const items = await res.json();
+            if (!Array.isArray(items) || !items.length) break;
+            for (const item of items) {
+              if (!item || !item.name) continue;
+              const fullName = prefix ? `${prefix}/${item.name}` : item.name;
+              if (item.id === null) {
+                collected.push(...(await listBucketFiles(bucketId, fullName)));
+              } else {
+                const size = Number(item.metadata?.size) || 0;
+                collected.push({
+                  bucket: bucketId,
+                  name: fullName,
+                  size,
+                  mimeType: item.metadata?.mimetype || '',
+                  updatedAt: item.updated_at || item.created_at || ''
+                });
+              }
+            }
+            if (items.length < limit) break;
+            offset += limit;
+          }
+          return collected;
+        }
+
+        const bucketResults = await Promise.all(
+          bucketsMeta.map(async (b) => {
+            const files = await listBucketFiles(b.id);
+            const totalBytes = files.reduce((s, f) => s + f.size, 0);
+            return {
+              id: b.id,
+              label: b.label,
+              isPublic: b.isPublic,
+              fileCount: files.length,
+              totalBytes,
+              files
+            };
+          })
+        );
+
+        const allFiles = bucketResults.flatMap((b) => b.files);
+        const totalBytes = bucketResults.reduce((s, b) => s + b.totalBytes, 0);
+        const totalFiles = allFiles.length;
+        const percentUsed = Math.min(100, Math.round((totalBytes / quotaBytes) * 10000) / 100);
+        const largestFiles = allFiles.sort((a, b) => b.size - a.size).slice(0, 20);
+
+        return sendJson(res, 200, {
+          quotaBytes,
+          totalBytes,
+          remainingBytes: Math.max(0, quotaBytes - totalBytes),
+          percentUsed,
+          totalFiles,
+          buckets: bucketResults.map(({ files, ...rest }) => rest),
+          largestFiles
+        });
+      }
+
       if (route === '/api/admin/data' && method === 'GET') {
         const [settingsRow, albumsRows, progRows, evtRows, pRows, gRows, cfgRow, erRows, attendance] = await Promise.all([
           sbFirst('club_settings?id=eq.1&select=*'),
