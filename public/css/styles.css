@@ -232,6 +232,19 @@ button, input, select, textarea {
   box-shadow: 0 4px 14px rgba(245, 184, 0, 0.4);
 }
 
+.pill-btn.pill-admin {
+  background: linear-gradient(135deg, var(--navy-800), var(--navy-950));
+  color: var(--gold-400);
+  border: 1.5px solid var(--gold-500);
+  box-shadow: 0 4px 14px rgba(5, 19, 41, 0.42);
+}
+
+.pill-btn.pill-admin.active-nav {
+  background: linear-gradient(135deg, var(--gold-400), var(--gold-600));
+  color: var(--navy-950);
+  border-color: var(--gold-400);
+}
+
 /* ==================== CRISP WHITE NAVBAR ==================== */
 .navbar-wrapper {
   position: relative;
