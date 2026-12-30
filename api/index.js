@@ -231,6 +231,7 @@ const mapEvent = (r) => ({
 const mapParticipant = (r, signedDocUrl = null) => ({
   id: r.id,
   noKta: r.no_kta,
+  nik: r.nik || '',
   username: r.username,
   fullName: r.full_name,
   nickname: r.nickname,
@@ -450,15 +451,29 @@ module.exports = async (req, res) => {
     // ---------- PUBLIC REGISTER ----------
     if (route === '/api/register' && method === 'POST') {
       const body = await readBody(req);
+      const nik = String(body.nik || '').replace(/\D/g, '').trim();
       const fullName = String(body.fullName || '').trim();
       const nickname = String(body.nickname || '').trim();
       const birthPlace = String(body.birthPlace || '').trim();
       const birthDate = String(body.birthDate || '').trim();
       const phone = String(body.phone || '').trim();
       const docType = String(body.docType || 'KIA').trim() || 'KIA';
+      if (!nik || nik.length !== 16) {
+        return sendJson(res, 400, { error: 'NIK wajib diisi tepat 16 digit angka sesuai KIA / Kartu Keluarga.' });
+      }
       if (!fullName || !nickname || !birthPlace || !birthDate || !phone) {
         return sendJson(res, 400, { error: 'Mohon lengkapi semua data wajib pada formulir registrasi.' });
       }
+
+      // Cek apakah NIK sudah terdaftar di database
+      const existingNik = await sbFirst(`participants?nik=eq.${encodeURIComponent(nik)}&select=id,no_kta,full_name`);
+      if (existingNik) {
+        return sendJson(res, 409, {
+          code: 'DUPLICATE_NIK',
+          error: 'Anda sudah terdaftar sebagai anggota PBA. Silakan hubungi admin jika perlu bantuan.'
+        });
+      }
+
       const docFileName = String(body.docFileName || '').trim();
       const photoFileName = String(body.photoFileName || '').trim();
       const [docPath, photoPath, noKta, username, pwHash] = await Promise.all([
@@ -474,6 +489,7 @@ module.exports = async (req, res) => {
           headers: { Prefer: 'return=representation' },
           body: {
             no_kta: noKta,
+            nik,
             username,
             password_hash: pwHash,
             full_name: fullName,
@@ -658,6 +674,7 @@ module.exports = async (req, res) => {
 
       if (route === '/api/admin/participants' && method === 'POST') {
         const body = await readBody(req);
+        const nik = String(body.nik || '').replace(/\D/g, '').trim();
         const fullName = String(body.fullName || '').trim();
         const nickname = String(body.nickname || '').trim();
         const birthPlace = String(body.birthPlace || '').trim();
@@ -665,6 +682,18 @@ module.exports = async (req, res) => {
         const phone = String(body.phone || '').trim();
         if (!fullName || !nickname || !birthPlace || !birthDate || !phone) {
           return sendJson(res, 400, { error: 'Mohon lengkapi nama lengkap, panggilan, TTL, dan nomor WA peserta.' });
+        }
+        if (nik && nik.length !== 16) {
+          return sendJson(res, 400, { error: 'NIK harus terdiri dari tepat 16 digit angka.' });
+        }
+        if (nik) {
+          const existingNik = await sbFirst(`participants?nik=eq.${encodeURIComponent(nik)}&select=id,full_name`);
+          if (existingNik) {
+            return sendJson(res, 409, {
+              code: 'DUPLICATE_NIK',
+              error: `NIK tersebut sudah terdaftar atas nama ${existingNik.full_name}.`
+            });
+          }
         }
         const docFileName = String(body.docFileName || '').trim();
         const photoFileName = String(body.photoFileName || '').trim();
@@ -681,6 +710,7 @@ module.exports = async (req, res) => {
             headers: { Prefer: 'return=representation' },
             body: {
               no_kta: noKta,
+              nik,
               username,
               password_hash: pwHash,
               full_name: fullName,
@@ -720,6 +750,22 @@ module.exports = async (req, res) => {
       if ((m = route.match(/^\/api\/admin\/participants\/([^/]+)$/)) && method === 'PUT') {
         const body = await readBody(req);
         const patch = {};
+        if (body.nik !== undefined) {
+          const nikClean = String(body.nik || '').replace(/\D/g, '').trim();
+          if (nikClean && nikClean.length !== 16) {
+            return sendJson(res, 400, { error: 'NIK harus terdiri dari tepat 16 digit angka.' });
+          }
+          if (nikClean) {
+            const dup = await sbFirst(`participants?nik=eq.${encodeURIComponent(nikClean)}&id=neq.${encodeURIComponent(m[1])}&select=id,full_name`);
+            if (dup) {
+              return sendJson(res, 409, {
+                code: 'DUPLICATE_NIK',
+                error: `NIK tersebut sudah digunakan oleh peserta lain (${dup.full_name}).`
+              });
+            }
+          }
+          patch.nik = nikClean;
+        }
         if (body.fullName !== undefined && String(body.fullName).trim()) patch.full_name = String(body.fullName).trim();
         if (body.nickname !== undefined && String(body.nickname).trim()) patch.nickname = String(body.nickname).trim();
         if (body.birthPlace !== undefined && String(body.birthPlace).trim()) patch.birth_place = String(body.birthPlace).trim();
@@ -983,6 +1029,12 @@ module.exports = async (req, res) => {
 
     return sendJson(res, 404, { error: 'Endpoint tidak ditemukan.' });
   } catch (err) {
+    if (String(err.message || '').includes('23505') && String(err.message || '').toLowerCase().includes('nik')) {
+      return sendJson(res, 409, {
+        code: 'DUPLICATE_NIK',
+        error: 'Anda sudah terdaftar sebagai anggota PBA. Silakan hubungi admin jika perlu bantuan.'
+      });
+    }
     return sendJson(res, 500, { error: `Server Error: ${err.message}` });
   }
 };
