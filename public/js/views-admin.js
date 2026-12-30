@@ -309,7 +309,11 @@
         const df = document.getElementById('ap-doc').files[0];
         if (df) { docFileName = df.name; docDataUrl = await Utils.readFileAsDataUrl(df); }
         const pf = document.getElementById('ap-photo').files[0];
-        if (pf) { photoFileName = pf.name; photoDataUrl = await Utils.readFileAsDataUrl(pf); }
+        if (pf) {
+          const processed = await Utils.preparePhotoForUpload(pf);
+          photoFileName = processed.fileName;
+          photoDataUrl = processed.dataUrl;
+        }
         const res = await API.adminCreateParticipant({
           fullName: document.getElementById('ap-name').value.trim(),
           nickname: document.getElementById('ap-nick').value.trim(),
@@ -328,6 +332,94 @@
         Utils.toast(err.message, 'error');
         btn.disabled = false;
         btn.innerHTML = `${Icon('plus', 16)} Simpan Peserta`;
+      }
+    });
+  }
+
+  function openEditParticipantModal(p, state, reRender) {
+    const groups = ['U-8 / U-10', 'U-12', 'U-14', 'U-16', 'U-18'];
+    const docs = ['KIA', 'Kartu Pelajar', 'Kartu Keluarga'];
+    const statuses = ['Aktif', 'Menunggu Verifikasi', 'Nonaktif'];
+    const isHeic = /\.(heic|heif)$/i.test(p.photoFileName || '');
+
+    const html = `
+      <h2 style="font-family:var(--font-display);font-size:1.55rem;text-transform:uppercase;color:var(--navy-900);margin:0 0 4px;">Edit Data Peserta</h2>
+      <p style="font-size:0.84rem;color:var(--ink-500);margin:0 0 14px;">No. KTA: <strong style="color:var(--red-600);">${esc(p.noKta)}</strong> &nbsp;•&nbsp; Username: <code>${esc(p.username)}</code></p>
+      ${
+        isHeic
+          ? `<div class="alert alert-warning" style="margin-bottom:14px;">${Icon('image', 18)}<div><strong>Perhatian:</strong> Foto sebelumnya berformat <strong>HEIC (iPhone)</strong> sehingga tidak terbaca di browser/KTA. Silakan upload ulang foto dalam format <strong>JPG / PNG / WEBP</strong> di bawah ini.</div></div>`
+          : ''
+      }
+      <form id="adm-edit-p-form">
+        <div class="form-grid">
+          <div class="form-group full"><label>Nama Lengkap <span class="req">*</span></label><input type="text" id="ep-name" class="form-control" value="${esc(p.fullName)}" required /></div>
+          <div class="form-group"><label>Nama Panggilan <span class="req">*</span></label><input type="text" id="ep-nick" class="form-control" value="${esc(p.nickname)}" required /></div>
+          <div class="form-group"><label>No. WA Aktif <span class="req">*</span></label><input type="tel" id="ep-phone" class="form-control" value="${esc(p.phone)}" required /></div>
+          <div class="form-group"><label>Tempat Lahir <span class="req">*</span></label><input type="text" id="ep-bp" class="form-control" value="${esc(p.birthPlace)}" required /></div>
+          <div class="form-group"><label>Tanggal Lahir <span class="req">*</span></label><input type="date" id="ep-bd" class="form-control" value="${esc(p.birthDate)}" required /></div>
+          <div class="form-group">
+            <label>Kelompok Umur</label>
+            <select id="ep-grp" class="form-control">${groups.map((g) => `<option value="${g}" ${p.ageGroup === g ? 'selected' : ''}>${g}</option>`).join('')}</select>
+          </div>
+          <div class="form-group">
+            <label>Status Keanggotaan</label>
+            <select id="ep-status" class="form-control">${statuses.map((s) => `<option value="${s}" ${(p.status || 'Aktif') === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+          </div>
+          <div class="form-group">
+            <label>Jenis Dokumen</label>
+            <select id="ep-dt" class="form-control">${docs.map((d) => `<option value="${d}" ${p.docType === d ? 'selected' : ''}>${d}</option>`).join('')}</select>
+          </div>
+          <div class="form-group"><label>Ganti KIA / KK / Kartu Pelajar (Opsional)</label><input type="file" id="ep-doc" class="form-control" accept=".jpg,.jpeg,.png,.webp,.pdf" /></div>
+          <div class="form-group full">
+            <label>Ganti / Upload Foto Peserta (JPG / PNG / WEBP — otomatis masuk KTA Digital)</label>
+            <input type="file" id="ep-photo" class="form-control" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
+            <span class="form-hint">Biarkan kosong jika tidak ingin mengganti foto. Hindari file .HEIC langsung dari iPhone.</span>
+          </div>
+        </div>
+        <div style="margin-top:18px;display:flex;justify-content:flex-end;gap:10px;">
+          <button type="button" class="btn btn-outline" onclick="Utils.closeModal()">Batal</button>
+          <button type="submit" class="btn btn-blue" id="ep-submit">${Icon('checkCircle', 16)} Simpan Perubahan</button>
+        </div>
+      </form>
+    `;
+    Utils.openModal(html, true);
+
+    document.getElementById('adm-edit-p-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('ep-submit');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      try {
+        const payload = {
+          fullName: document.getElementById('ep-name').value.trim(),
+          nickname: document.getElementById('ep-nick').value.trim(),
+          phone: document.getElementById('ep-phone').value.trim(),
+          birthPlace: document.getElementById('ep-bp').value.trim(),
+          birthDate: document.getElementById('ep-bd').value,
+          ageGroup: document.getElementById('ep-grp').value,
+          status: document.getElementById('ep-status').value,
+          docType: document.getElementById('ep-dt').value
+        };
+        const df = document.getElementById('ep-doc').files[0];
+        if (df) {
+          payload.docFileName = df.name;
+          payload.docDataUrl = await Utils.readFileAsDataUrl(df);
+        }
+        const pf = document.getElementById('ep-photo').files[0];
+        if (pf) {
+          const processed = await Utils.preparePhotoForUpload(pf);
+          payload.photoFileName = processed.fileName;
+          payload.photoDataUrl = processed.dataUrl;
+        }
+        const res = await API.adminUpdateParticipant(p.id, payload);
+        Utils.closeModal();
+        await refreshAdminData(state);
+        Utils.toast(res.message);
+        reRender();
+      } catch (err) {
+        Utils.toast(err.message, 'error');
+        btn.disabled = false;
+        btn.innerHTML = `${Icon('checkCircle', 16)} Simpan Perubahan`;
       }
     });
   }
@@ -385,7 +477,7 @@
                       <div style="display:flex;align-items:center;gap:10px;">
                         ${
                           p.photoPath
-                            ? `<img src="${esc(p.photoPath)}" alt="" style="width:36px;height:44px;border-radius:6px;object-fit:cover;border:1.5px solid var(--gold-500);flex-shrink:0;" />`
+                            ? `<img src="${esc(p.photoPath)}" alt="" style="width:36px;height:44px;border-radius:6px;object-fit:cover;border:1.5px solid var(--gold-500);flex-shrink:0;" onerror="this.outerHTML='<div title=&quot;Format foto tidak terbaca (${esc(p.photoFileName || 'HEIC')}). Klik Edit untuk ganti JPG/PNG.&quot; style=&quot;width:36px;height:44px;border-radius:6px;background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.62rem;flex-shrink:0;text-align:center;&quot;>HEIC</div>'" />`
                             : `<div style="width:36px;height:44px;border-radius:6px;background:var(--navy-900);color:var(--gold-400);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.78rem;flex-shrink:0;">${esc((p.nickname || 'P').slice(0, 2).toUpperCase())}</div>`
                         }
                         <div><strong>${esc(p.fullName)}</strong><br/><span style="font-size:0.76rem;color:var(--ink-500);">Panggilan: ${esc(p.nickname)}</span></div>
@@ -412,6 +504,7 @@
                     </td>
                     <td>
                       <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm btn-navy" title="Edit Data, Foto & KIA Peserta" data-edit-p="${esc(p.id)}">${Icon('edit', 13)} Edit</button>
                         <button type="button" class="btn btn-sm btn-outline" title="Unduh PDF Data Diri" data-pdf-p="${esc(p.id)}">${Icon('fileText', 13)}</button>
                         <button type="button" class="btn btn-sm btn-blue" title="Reset Password ke PBA123" data-reset-p="${esc(p.id)}">${Icon('key', 13)}</button>
                         <button type="button" class="btn btn-sm btn-outline" title="Hapus Peserta" data-del-p="${esc(p.id)}" style="color:var(--red-600);">${Icon('trash', 13)}</button>
@@ -440,6 +533,13 @@
     });
 
     el.querySelector('#btn-add-p-manual').addEventListener('click', () => openAddParticipantModal(state, reRender));
+
+    el.querySelectorAll('[data-edit-p]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = participants.find((x) => x.id === btn.getAttribute('data-edit-p'));
+        if (p) openEditParticipantModal(p, state, reRender);
+      });
+    });
 
     el.querySelectorAll('[data-kta-p]').forEach((btn) => {
       btn.addEventListener('click', () => {

@@ -140,6 +140,45 @@
         reader.readAsDataURL(file);
       });
     },
+    preparePhotoForUpload(file, maxWidth = 800, maxHeight = 1000) {
+      return new Promise((resolve, reject) => {
+        const isHeic = /\.(heic|heif)$/i.test(file.name || '') || /image\/hei[cf]/i.test(file.type || '');
+        const objUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            const ratio = Math.min(1, maxWidth / w, maxHeight / h);
+            w = Math.max(1, Math.round(w * ratio));
+            h = Math.max(1, Math.round(h * ratio));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#081e3f';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+            const baseName = String(file.name || 'foto-atlet').replace(/\.[^.]+$/, '');
+            URL.revokeObjectURL(objUrl);
+            resolve({ dataUrl, fileName: `${baseName}.jpg` });
+          } catch (err) {
+            URL.revokeObjectURL(objUrl);
+            reject(new Error('Gagal memproses foto. Silakan pilih file JPG atau PNG.'));
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          if (isHeic) {
+            reject(new Error('Format foto HEIC (iPhone) tidak dapat dibaca oleh browser ini. Silakan ubah ke JPG/PNG (atau screenshot foto tersebut) lalu upload kembali.'));
+          } else {
+            reject(new Error('File foto tidak valid atau rusak. Gunakan format JPG, PNG, atau WEBP.'));
+          }
+        };
+        img.src = objUrl;
+      });
+    },
     waLink(phone, text = '') {
       const digits = String(phone || '').replace(/\D/g, '');
       const normalized = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;

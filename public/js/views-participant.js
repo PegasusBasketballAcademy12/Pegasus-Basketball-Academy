@@ -18,7 +18,7 @@
 
         <div class="kta-body">
           <div class="kta-photo-frame">
-            ${p.photoPath ? `<img src="${esc(p.photoPath)}" alt="Foto ${esc(p.nickname)}" />` : `<span>${esc(initials)}</span>`}
+            ${p.photoPath ? `<img src="${esc(p.photoPath)}" alt="Foto ${esc(p.nickname)}" onerror="this.parentElement.innerHTML='<span>${esc(initials)}</span>'" />` : `<span>${esc(initials)}</span>`}
           </div>
           <div style="min-width:0;">
             <div class="kta-num-label">Nomor Kartu Tanda Anggota</div>
@@ -285,9 +285,9 @@
                     <label class="file-drop" for="reg-photofile" style="padding:14px;">
                       <div style="color:var(--gold-600);">${Icon('image', 24)}</div>
                       <div style="font-weight:700;color:var(--navy-900);">Pilih foto atlet (opsional, tidak wajib)</div>
-                      <div class="form-hint">Format: JPG, PNG, atau WEBP (disarankan rasio potrait 3:4)</div>
+                      <div class="form-hint">Format yang didukung: JPG, PNG, atau WEBP (hindari format HEIC iPhone)</div>
                       <div class="file-drop-name" id="reg-photo-name">Belum ada foto dipilih</div>
-                      <input type="file" id="reg-photofile" accept=".jpg,.jpeg,.png,.webp,image/*" />
+                      <input type="file" id="reg-photofile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
                     </label>
                   </div>
                 </div>
@@ -380,11 +380,9 @@
         let photoFileName = '';
         const pFile = photoInput.files[0];
         if (pFile) {
-          if (pFile.size > 5 * 1024 * 1024) {
-            throw new Error('Ukuran file foto maksimal 5 MB.');
-          }
-          photoFileName = pFile.name;
-          photoDataUrl = await Utils.readFileAsDataUrl(pFile);
+          const processed = await Utils.preparePhotoForUpload(pFile);
+          photoFileName = processed.fileName;
+          photoDataUrl = processed.dataUrl;
         }
 
         const res = await API.register({

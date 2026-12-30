@@ -243,6 +243,8 @@
     document.querySelectorAll('#nav-links a').forEach((a) => {
       a.classList.toggle('active', a.getAttribute('data-nav') === state.route);
     });
+    const admPill = document.getElementById('btn-top-admin');
+    if (admPill) admPill.classList.toggle('active-nav', state.route === 'admin');
   }
 
   async function refreshPublicData() {
