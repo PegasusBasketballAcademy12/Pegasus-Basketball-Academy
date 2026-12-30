@@ -189,9 +189,14 @@
             <p style="font-size:0.87rem;color:#cbd5e1;margin:0 0 14px;max-width:380px;">
               Akademi bola basket pembinaan usia dini hingga remaja di Tanah Bumbu. Membentuk atlet disiplin, berkarakter, dan berprestasi.
             </p>
-            <a href="${esc(Utils.waLink(s.adminPhone, 'Halo Admin Pegasus Basketball Academy, saya ingin bertanya tentang program latihan.'))}" target="_blank" rel="noopener" class="btn btn-gold btn-sm">
-              ${Icon('whatsapp', 16)} Chat Admin Sekarang
-            </a>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a href="${esc(Utils.waLink(s.adminPhone, 'Halo Admin Pegasus Basketball Academy, saya ingin bertanya tentang program latihan.'))}" target="_blank" rel="noopener" class="btn btn-gold btn-sm">
+                ${Icon('whatsapp', 16)} Chat Admin Sekarang
+              </a>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-install-pwa" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.4);">
+                ${Icon('download', 15)} Pasang di HP / Tablet
+              </button>
+            </div>
           </div>
 
           <div>
@@ -233,6 +238,48 @@
         </div>
       </div>
     `;
+    footer.querySelector('#btn-install-pwa')?.addEventListener('click', promptInstallApp);
+  }
+
+  let deferredInstallPrompt = null;
+
+  function promptInstallApp() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.then(() => { deferredInstallPrompt = null; }).catch(() => {});
+      return;
+    }
+    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    Utils.openModal(`
+      <div style="text-align:center;">
+        <img src="/assets/icon-192.png" alt="Pegasus BA" style="width:76px;height:76px;border-radius:18px;margin:0 auto 12px;border:2px solid var(--gold-500);box-shadow:var(--shadow-md);" />
+        <h2 style="font-family:var(--font-display);font-size:1.55rem;text-transform:uppercase;color:var(--navy-900);margin:0 0 8px;">Pasang Shortcut Pegasus BA</h2>
+        <p style="font-size:0.88rem;color:var(--ink-500);margin:0 0 18px;">Buka website seperti aplikasi langsung dari layar utama HP atau tablet Anda (mendukung auto-rotate).</p>
+        <div style="text-align:left;display:flex;flex-direction:column;gap:12px;font-size:0.88rem;">
+          <div class="kv-item" style="${isIos ? 'border-color:var(--gold-500);background:#fffbeb;' : ''}">
+            <div class="kv-label" style="color:var(--navy-900);">iPhone / iPad (Safari)</div>
+            <ol style="margin:6px 0 0;padding-left:18px;color:var(--ink-700);line-height:1.6;">
+              <li>Buka website ini di browser <strong>Safari</strong>.</li>
+              <li>Ketuk ikon <strong>Bagikan (Share / kotak panah atas)</strong> di bagian bawah/atas layar.</li>
+              <li>Pilih <strong>Tambahkan ke Layar Utama (Add to Home Screen)</strong>.</li>
+              <li>Ketuk <strong>Tambah (Add)</strong> — ikon Pegasus BA langsung muncul!</li>
+            </ol>
+          </div>
+          <div class="kv-item" style="${!isIos ? 'border-color:var(--blue-600);background:#eff6ff;' : ''}">
+            <div class="kv-label" style="color:var(--navy-900);">Android / Tablet (Chrome / Edge)</div>
+            <ol style="margin:6px 0 0;padding-left:18px;color:var(--ink-700);line-height:1.6;">
+              <li>Buka website ini di browser <strong>Google Chrome</strong>.</li>
+              <li>Ketuk ikon <strong>titik tiga (⋮)</strong> di pojok kanan atas.</li>
+              <li>Pilih <strong>Tambahkan ke layar utama</strong> atau <strong>Instal aplikasi</strong>.</li>
+              <li>Ketuk <strong>Instal</strong> — selesai!</li>
+            </ol>
+          </div>
+        </div>
+        <div style="margin-top:18px;">
+          <button type="button" class="btn btn-navy" onclick="Utils.closeModal()">Mengerti</button>
+        </div>
+      </div>
+    `);
   }
 
   function updateActiveNav() {
@@ -330,6 +377,14 @@
   }
 
   async function init() {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
     if (window.hydrateIcons) window.hydrateIcons(document);
     bindGlobalEvents();
 
