@@ -91,6 +91,12 @@ function parseDataUrl(dataUrl, originalName = '') {
   const b64 = dataUrl.slice(commaIdx + 1);
   const buffer = Buffer.from(b64, 'base64');
 
+  // Guard against Apple HEIC/HEIF disguised as jpg (cannot render in Chrome/Edge/Canvas)
+  const headAscii = buffer.subarray(4, 12).toString('ascii');
+  if (/^ftyp(heic|heix|hevc|hevx|mif1|msf1)/i.test(headAscii) || /image\/hei[cf]/i.test(meta) || /\.(heic|heif)$/i.test(originalName || '')) {
+    throw new Error('Format foto HEIC (iPhone) tidak didukung browser. Silakan upload foto dalam format JPG, PNG, atau WEBP.');
+  }
+
   let ext = (originalName.match(/\.[a-zA-Z0-9]+$/) || [''])[0].toLowerCase();
   if (!/^\.(png|jpe?g|webp|gif|pdf)$/.test(ext)) {
     if (meta.includes('image/png')) ext = '.png';
@@ -714,9 +720,24 @@ module.exports = async (req, res) => {
       if ((m = route.match(/^\/api\/admin\/participants\/([^/]+)$/)) && method === 'PUT') {
         const body = await readBody(req);
         const patch = {};
+        if (body.fullName !== undefined && String(body.fullName).trim()) patch.full_name = String(body.fullName).trim();
+        if (body.nickname !== undefined && String(body.nickname).trim()) patch.nickname = String(body.nickname).trim();
+        if (body.birthPlace !== undefined && String(body.birthPlace).trim()) patch.birth_place = String(body.birthPlace).trim();
+        if (body.birthDate !== undefined && String(body.birthDate).trim()) patch.birth_date = String(body.birthDate).trim();
         if (body.status) patch.status = String(body.status).trim();
         if (body.ageGroup) patch.age_group = String(body.ageGroup).trim();
         if (body.phone) patch.phone = String(body.phone).trim();
+        if (body.docType) patch.doc_type = String(body.docType).trim();
+        if (body.docDataUrl) {
+          const docFileName = String(body.docFileName || '').trim();
+          patch.doc_path = await sbUploadFile('documents', body.docDataUrl, docFileName, false);
+          patch.doc_file_name = docFileName;
+        }
+        if (body.photoDataUrl) {
+          const photoFileName = String(body.photoFileName || '').trim();
+          patch.photo_path = await sbUploadFile('participant-photos', body.photoDataUrl, photoFileName, true);
+          patch.photo_file_name = photoFileName;
+        }
         const updated = (
           await sbFetch(`participants?id=eq.${encodeURIComponent(m[1])}`, {
             method: 'PATCH',
@@ -724,7 +745,11 @@ module.exports = async (req, res) => {
             body: patch
           })
         )[0];
-        return sendJson(res, 200, { message: 'Data peserta diperbarui.', participant: mapParticipant(updated) });
+        if (!updated) return sendJson(res, 404, { error: 'Peserta tidak ditemukan.' });
+        return sendJson(res, 200, {
+          message: `Data peserta ${updated.full_name} berhasil diperbarui!`,
+          participant: mapParticipant(updated, await resolvePrivateDocUrl(updated.doc_path))
+        });
       }
 
       if ((m = route.match(/^\/api\/admin\/participants\/([^/]+)$/)) && method === 'DELETE') {
