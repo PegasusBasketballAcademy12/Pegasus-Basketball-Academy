@@ -5,6 +5,7 @@ const STATIC_ASSETS = [
   '/manifest.webmanifest',
   '/css/styles.css',
   '/assets/pegasus-crest.png',
+  '/assets/pegasus-girls-crest.jpg',
   '/assets/pegasus-header.jpg',
   '/assets/icon-192.png',
   '/assets/icon-512.png',
