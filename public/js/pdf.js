@@ -536,7 +536,7 @@
     drawMeta('KELOMPOK UMUR', participant.ageGroup || '-', tx, 348 + extraShift);
     drawMeta('PANGGILAN', participant.nickname || '-', tx + 225, 348 + extraShift);
     drawMeta('TEMPAT, TGL LAHIR', `${participant.birthPlace}, ${Utils.formatDate(participant.birthDate)}`, tx, 412 + extraShift);
-    drawMeta('NO. WA AKTIF', participant.phone || '-', tx, 474 + extraShift);
+    drawMeta('JENIS KELAMIN', participant.gender || 'Laki-laki', tx, 474 + extraShift);
 
     // QR Code right side
     const qrSize = 166;
@@ -573,28 +573,259 @@
     return canvas;
   }
 
+  function canvasToJpegObj(canvas) {
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+    const binStr = atob(dataUrl.split(',')[1]);
+    const bytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+    return { bytes, width: canvas.width, height: canvas.height };
+  }
+
+  function roundedRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function drawMiniCalendarIcon(ctx, x, y, size, colorHex) {
+    ctx.save();
+    ctx.strokeStyle = colorHex;
+    ctx.fillStyle = colorHex;
+    ctx.lineWidth = 2.4;
+    roundedRectPath(ctx, x, y + 4, size, size - 4, 4);
+    ctx.stroke();
+    // Top bar & rings
+    ctx.fillRect(x, y + 4, size, 6);
+    ctx.fillRect(x + 5, y, 3, 7);
+    ctx.fillRect(x + size - 8, y, 3, 7);
+    // Tiny dots
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        ctx.fillRect(x + 5 + c * 7, y + 14 + r * 6, 4, 3.5);
+      }
+    }
+    ctx.restore();
+  }
+
+  // KTA DIGITAL — HALAMAN BELAKANG (12 BULAN PEMBAYARAN: JANUARI - DESEMBER)
+  async function drawKtaBackCanvas(participant) {
+    const W = 1040;
+    const H = 640;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    const isGirl = participant.gender === 'Perempuan';
+    const accent = isGirl ? '#f472b6' : '#f5a623';
+    const headerNavy = isGirl ? '#2b1348' : '#09224a';
+
+    // Deep arena background
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    if (isGirl) {
+      bg.addColorStop(0, '#080b21');
+      bg.addColorStop(0.5, '#1d1440');
+      bg.addColorStop(1, '#581137');
+    } else {
+      bg.addColorStop(0, '#03122b');
+      bg.addColorStop(0.55, '#0a2b61');
+      bg.addColorStop(1, '#041838');
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle warm corner accent glow
+    const glow = ctx.createRadialGradient(W - 60, 40, 20, W - 60, 40, 320);
+    glow.addColorStop(0, isGirl ? 'rgba(244,114,182,0.34)' : 'rgba(245,158,11,0.32)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // Outer border
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 7;
+    ctx.strokeRect(3.5, 3.5, W - 7, H - 7);
+
+    // Header strip
+    const crest = await loadImage(isGirl ? '/assets/pegasus-girls-crest.jpg' : '/assets/pegasus-crest.png');
+    if (crest) {
+      ctx.fillStyle = accent;
+      ctx.fillRect(28, 18, 56, 56);
+      ctx.drawImage(crest, 31, 21, 50, 50);
+    }
+
+    ctx.fillStyle = accent;
+    ctx.font = 'bold 26px "Oswald", Impact, Arial, sans-serif';
+    ctx.fillText(isGirl ? 'PEGASUS GIRLS — BUKTI PEMBAYARAN BULANAN' : 'KARTU BUKTI PEMBAYARAN BULANAN', 98, 46);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText(`${participant.noKta}  •  ${String(participant.fullName || '').toUpperCase().slice(0, 36)}`, 98, 69);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = 'bold 14px Arial, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`TAHUN ${new Date().getFullYear()}`, W - 30, 48);
+    ctx.fillStyle = accent;
+    ctx.font = '600 13px Arial, sans-serif';
+    ctx.fillText('VERIFIKASI PELATIH', W - 30, 68);
+    ctx.textAlign = 'left';
+
+    // 12 Month Cards Grid (4 cols x 3 rows) matching attached reference image!
+    const months = [
+      'JANUARI', 'FEBRUARI', 'MARET', 'APRIL',
+      'MEI', 'JUNI', 'JULI', 'AGUSTUS',
+      'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'
+    ];
+    const startX = 28;
+    const startY = 92;
+    const gapX = 16;
+    const gapY = 16;
+    const cardW = (W - startX * 2 - gapX * 3) / 4; // ~234
+    const cardH = 152;
+    const hdrH = 44;
+
+    months.forEach((mName, idx) => {
+      const col = idx % 4;
+      const row = Math.floor(idx / 4);
+      const x = startX + col * (cardW + gapX);
+      const y = startY + row * (cardH + gapY);
+
+      // White rounded body
+      roundedRectPath(ctx, x, y, cardW, cardH, 16);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
+
+      // Subtle decorative curve watermark inside white box
+      ctx.save();
+      roundedRectPath(ctx, x, y, cardW, cardH, 16);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(15,23,42,0.06)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(x - 10, y + cardH + 20, 118, -1.2, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x - 24, y + cardH + 14, 108, -1.1, 0);
+      ctx.stroke();
+
+      // Top dark navy header bar
+      ctx.fillStyle = headerNavy;
+      ctx.fillRect(x, y, cardW, hdrH);
+      ctx.restore();
+
+      // Gold/pink rounded border on top
+      roundedRectPath(ctx, x, y, cardW, cardH, 16);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      // Mini calendar icon & bold italic month title
+      drawMiniCalendarIcon(ctx, x + 22, y + 9, 25, accent);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'italic bold 21px "Oswald", Impact, Arial, sans-serif';
+      ctx.fillText(mName, x + 58, y + 30);
+    });
+
+    // Bottom footer strip
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.fillRect(0, H - 46, W, 46);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, H - 46, W, 3);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '600 14px Arial, sans-serif';
+    ctx.fillText('Kolom bulan diverifikasi / diparaf secara manual oleh pelatih sebagai bukti pembayaran.', 28, H - 17);
+    ctx.fillStyle = accent;
+    ctx.font = 'bold 14px Arial, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('ONE FOR ALL', W - 28, H - 17);
+    ctx.textAlign = 'left';
+
+    return canvas;
+  }
+
+  // Genuine 2-page PDF builder (Page 1 = Front KTA, Page 2 = Back 12-Month Payment Card)
+  function buildTwoPageImagePdf(width, height, img1, img2) {
+    const objects = [];
+    const addObj = (body) => {
+      const bytes = typeof body === 'string' ? enc(body) : body;
+      objects.push(bytes);
+      return objects.length;
+    };
+
+    const s1 = enc(`q ${width} 0 0 ${height} 0 0 cm /Im1 Do Q`);
+    const s2 = enc(`q ${width} 0 0 ${height} 0 0 cm /Im2 Do Q`);
+
+    // 1: Catalog, 2: Pages, 3: Page1, 4: Page2, 5: Stream1, 6: Stream2, 7: Im1, 8: Im2
+    addObj('<< /Type /Catalog /Pages 2 0 R >>');
+    addObj('<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>');
+    addObj(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /XObject << /Im1 7 0 R >> >> /Contents 5 0 R >>`);
+    addObj(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /XObject << /Im2 8 0 R >> >> /Contents 6 0 R >>`);
+    addObj(concatUint8([enc(`<< /Length ${s1.length} >>\nstream\n`), s1, enc('\nendstream')]));
+    addObj(concatUint8([enc(`<< /Length ${s2.length} >>\nstream\n`), s2, enc('\nendstream')]));
+    addObj(concatUint8([enc(`<< /Type /XObject /Subtype /Image /Width ${img1.width} /Height ${img1.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img1.bytes.length} >>\nstream\n`), img1.bytes, enc('\nendstream')]));
+    addObj(concatUint8([enc(`<< /Type /XObject /Subtype /Image /Width ${img2.width} /Height ${img2.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img2.bytes.length} >>\nstream\n`), img2.bytes, enc('\nendstream')]));
+
+    const chunks = [enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')];
+    const offsets = [0];
+    let pos = chunks[0].length;
+    objects.forEach((objBytes, i) => {
+      offsets.push(pos);
+      const header = enc(`${i + 1} 0 obj\n`);
+      const footer = enc('\nendobj\n');
+      chunks.push(header, objBytes, footer);
+      pos += header.length + objBytes.length + footer.length;
+    });
+    const xrefStart = pos;
+    let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objects.length; i++) {
+      xref += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+    }
+    xref += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+    chunks.push(enc(xref));
+    return new Blob(chunks, { type: 'application/pdf' });
+  }
+
   async function downloadKtaPng(participant) {
     const canvas = await drawKtaCanvas(participant);
     canvas.toBlob((blob) => {
-      if (blob) triggerDownload(blob, `KTA-${participant.noKta}-${participant.username}.png`);
+      if (blob) triggerDownload(blob, `KTA-Depan-${participant.noKta}-${participant.username}.png`);
+    }, 'image/png');
+  }
+
+  async function downloadKtaBackPng(participant) {
+    const canvas = await drawKtaBackCanvas(participant);
+    canvas.toBlob((blob) => {
+      if (blob) triggerDownload(blob, `KTA-Belakang-${participant.noKta}-${participant.username}.png`);
     }, 'image/png');
   }
 
   async function downloadKtaPdf(participant) {
     const canvas = await drawKtaCanvas(participant);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
-    const binStr = atob(dataUrl.split(',')[1]);
-    const bytes = new Uint8Array(binStr.length);
-    for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+    const imgObj = canvasToJpegObj(canvas);
     const d = new PdfDrawer(320);
     d.image('Im1', 0, 0, 520, 320);
     const blob = buildPdfMulti({
       width: 520,
       height: 320,
       contentStream: d.toString(),
-      jpegImage: { bytes, width: canvas.width, height: canvas.height }
+      jpegImage: imgObj
     });
-    triggerDownload(blob, `KTA-${participant.noKta}-${participant.username}.pdf`);
+    triggerDownload(blob, `KTA-Depan-${participant.noKta}-${participant.username}.pdf`);
+  }
+
+  // Admin download: Front + Back (2-page PDF)
+  async function downloadKtaBothPdf(participant) {
+    const [frontCanvas, backCanvas] = await Promise.all([
+      drawKtaCanvas(participant),
+      drawKtaBackCanvas(participant)
+    ]);
+    const blob = buildTwoPageImagePdf(520, 320, canvasToJpegObj(frontCanvas), canvasToJpegObj(backCanvas));
+    triggerDownload(blob, `KTA-Depan-Belakang-${participant.noKta}-${participant.username}.pdf`);
   }
 
   // 3) RAPOR CAPAIAN PDF (EXACT MATCH WITH ATTACHED TEMPLATE IMAGE 1!)
@@ -881,8 +1112,12 @@
     qrSvg,
     buildAutoDeskripsi,
     downloadRegistrationPdf,
+    drawKtaCanvas,
+    drawKtaBackCanvas,
     downloadKtaPng,
+    downloadKtaBackPng,
     downloadKtaPdf,
+    downloadKtaBothPdf,
     downloadRaporPdf,
     drawEventFlyerCanvas,
     downloadEventFlyerPng,

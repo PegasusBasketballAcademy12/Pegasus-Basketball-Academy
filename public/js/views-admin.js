@@ -463,6 +463,7 @@
               <tr>
                 <th>No. KTA</th>
                 <th>Nama & Foto</th>
+                <th>Jenis Kelamin</th>
                 <th>TTL & Usia</th>
                 <th>Kelompok</th>
                 <th>Username</th>
@@ -486,8 +487,15 @@
                             ? `<img src="${esc(p.photoPath)}" alt="" style="width:36px;height:44px;border-radius:6px;object-fit:cover;border:1.5px solid var(--gold-500);flex-shrink:0;" onerror="this.outerHTML='<div title=&quot;Format foto tidak terbaca (${esc(p.photoFileName || 'HEIC')}). Klik Edit untuk ganti JPG/PNG.&quot; style=&quot;width:36px;height:44px;border-radius:6px;background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.62rem;flex-shrink:0;text-align:center;&quot;>HEIC</div>'" />`
                             : `<div style="width:36px;height:44px;border-radius:6px;background:var(--navy-900);color:var(--gold-400);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.78rem;flex-shrink:0;">${esc((p.nickname || 'P').slice(0, 2).toUpperCase())}</div>`
                         }
-                        <div><strong>${esc(p.fullName)}</strong> ${p.gender === 'Perempuan' ? '<span class="badge" style="background:#fce7f3;color:#be185d;font-size:0.62rem;padding:2px 6px;">Girls</span>' : ''}<br/><span style="font-size:0.76rem;color:var(--ink-500);">Panggilan: ${esc(p.nickname)}${p.nik ? ` • NIK: <code>${esc(p.nik)}</code>` : ''}</span></div>
+                        <div><strong>${esc(p.fullName)}</strong><br/><span style="font-size:0.76rem;color:var(--ink-500);">Panggilan: ${esc(p.nickname)}${p.nik ? ` • NIK: <code>${esc(p.nik)}</code>` : ''}</span></div>
                       </div>
+                    </td>
+                    <td>
+                      ${
+                        p.gender === 'Perempuan'
+                          ? '<span class="badge" style="background:#fce7f3;color:#be185d;">Perempuan</span>'
+                          : '<span class="badge badge-blue">Laki-laki</span>'
+                      }
                     </td>
                     <td>${esc(p.birthPlace)}, ${esc(Utils.formatDate(p.birthDate))}<br/><span style="font-size:0.76rem;color:var(--ink-500);">${esc(Utils.calcAge(p.birthDate))} thn</span></td>
                     <td><span class="badge badge-blue">${esc(p.ageGroup)}</span></td>
@@ -520,7 +528,7 @@
                 `
                       )
                       .join('')
-                  : `<tr><td colspan="8" style="text-align:center;color:var(--ink-500);padding:24px;">Tidak ada peserta ditemukan.</td></tr>`
+                  : `<tr><td colspan="9" style="text-align:center;color:var(--ink-500);padding:24px;">Tidak ada peserta ditemukan.</td></tr>`
               }
             </tbody>
           </table>
@@ -548,12 +556,38 @@
     });
 
     el.querySelectorAll('[data-kta-p]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const p = participants.find((x) => x.id === btn.getAttribute('data-kta-p'));
-        if (p) {
-          PDF.downloadKtaPng(p);
-          Utils.toast(`KTA Digital ${p.nickname} diunduh.`);
-        }
+        if (!p) return;
+        Utils.toast(`Menyiapkan KTA Depan & Belakang ${p.nickname}...`, 'info');
+        const [fc, bc] = await Promise.all([PDF.drawKtaCanvas(p), PDF.drawKtaBackCanvas(p)]);
+        const frontUrl = fc.toDataURL('image/png');
+        const backUrl = bc.toDataURL('image/png');
+        Utils.openModal(`
+          <div>
+            <h2 style="font-family:var(--font-display);font-size:1.5rem;text-transform:uppercase;color:var(--navy-900);margin:0 0 4px;">KTA Digital (Depan & Belakang) — ${esc(p.nickname)}</h2>
+            <p style="font-size:0.84rem;color:var(--ink-500);margin:0 0 14px;">No. KTA: <strong>${esc(p.noKta)}</strong> • Jenis Kelamin: <strong>${esc(p.gender || 'Laki-laki')}</strong></p>
+
+            <div style="font-size:0.76rem;font-weight:800;color:var(--navy-900);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Halaman Depan</div>
+            <img src="${frontUrl}" alt="KTA Depan" style="width:100%;border-radius:10px;box-shadow:var(--shadow-md);margin-bottom:16px;" />
+
+            <div style="font-size:0.76rem;font-weight:800;color:var(--navy-900);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Halaman Belakang (Kartu Bukti Pembayaran 12 Bulan)</div>
+            <img src="${backUrl}" alt="KTA Belakang" style="width:100%;border-radius:10px;box-shadow:var(--shadow-md);margin-bottom:18px;" />
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <button type="button" class="btn btn-red" id="adm-kta-dl-both">${Icon('fileText', 16)} Unduh PDF (Depan & Belakang)</button>
+              <button type="button" class="btn btn-gold" id="adm-kta-dl-front">${Icon('download', 16)} PNG Depan</button>
+              <button type="button" class="btn btn-blue" id="adm-kta-dl-back">${Icon('download', 16)} PNG Belakang</button>
+              <button type="button" class="btn btn-outline" onclick="Utils.closeModal()">Tutup</button>
+            </div>
+          </div>
+        `, true);
+        document.getElementById('adm-kta-dl-both').addEventListener('click', () => {
+          PDF.downloadKtaBothPdf(p);
+          Utils.toast(`PDF KTA Depan & Belakang ${p.nickname} diunduh.`);
+        });
+        document.getElementById('adm-kta-dl-front').addEventListener('click', () => PDF.downloadKtaPng(p));
+        document.getElementById('adm-kta-dl-back').addEventListener('click', () => PDF.downloadKtaBackPng(p));
       });
     });
 

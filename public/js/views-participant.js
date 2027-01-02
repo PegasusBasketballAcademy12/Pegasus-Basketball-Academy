@@ -30,7 +30,7 @@
               <div>Kelompok: <strong>${esc(p.ageGroup)}</strong></div>
               <div>Panggilan: <strong>${esc(p.nickname)}</strong></div>
               <div>TTL: <strong>${esc(p.birthPlace)}, ${esc(Utils.formatDate(p.birthDate))}</strong></div>
-              <div>WA: <strong>${esc(p.phone)}</strong></div>
+              <div>Jenis Kelamin: <strong>${esc(p.gender || 'Laki-laki')}</strong></div>
             </div>
           </div>
           <div class="kta-qr-box">
