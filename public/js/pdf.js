@@ -323,6 +323,7 @@
     const rows = [
       ['No. KTA Digital', participant.noKta],
       ['NIK (Sesuai KIA)', participant.nik || '-'],
+      ['Jenis Kelamin', participant.gender || 'Laki-laki'],
       ['Nama Lengkap', participant.fullName],
       ['Nama Panggilan', participant.nickname],
       ['Tempat, Tanggal Lahir', `${participant.birthPlace}, ${Utils.formatDate(participant.birthDate)}`],
@@ -371,56 +372,68 @@
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
+    const isGirl = participant.gender === 'Perempuan';
+    const accentColor = isGirl ? '#f472b6' : '#ffd02c';
+    const badgeBg = isGirl ? '#ec4899' : '#f5b800';
+    const badgeText = isGirl ? '#ffffff' : '#05152e';
+
     const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#05152e');
-    bg.addColorStop(0.55, '#0d3266');
-    bg.addColorStop(1, '#8f1116');
+    if (isGirl) {
+      bg.addColorStop(0, '#090d24');
+      bg.addColorStop(0.55, '#1d1440');
+      bg.addColorStop(1, '#831843');
+    } else {
+      bg.addColorStop(0, '#05152e');
+      bg.addColorStop(0.55, '#0d3266');
+      bg.addColorStop(1, '#8f1116');
+    }
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
     const g1 = ctx.createRadialGradient(W * 0.86, H * 0.16, 10, W * 0.86, H * 0.16, 320);
-    g1.addColorStop(0, 'rgba(245,184,0,0.36)');
-    g1.addColorStop(1, 'rgba(245,184,0,0)');
+    g1.addColorStop(0, isGirl ? 'rgba(244,114,182,0.34)' : 'rgba(245,184,0,0.36)');
+    g1.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g1;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = '#ffd02c';
+    ctx.strokeStyle = accentColor;
     ctx.lineWidth = 8;
     ctx.strokeRect(4, 4, W - 8, H - 8);
 
     ctx.fillStyle = 'rgba(255,255,255,0.05)';
     ctx.font = 'bold 104px Impact, Arial, sans-serif';
-    ctx.fillText('ONE FOR ALL', 300, 505);
+    ctx.fillText(isGirl ? 'PEGASUS GIRLS' : 'ONE FOR ALL', isGirl ? 260 : 300, 505);
 
-    const crest = await loadImage('/assets/pegasus-crest.png');
+    const crestSrc = isGirl ? '/assets/pegasus-girls-crest.jpg' : '/assets/pegasus-crest.png';
+    const crest = await loadImage(crestSrc);
     if (crest) {
-      ctx.fillStyle = '#ffd02c';
+      ctx.fillStyle = accentColor;
       ctx.fillRect(44, 34, 98, 98);
       ctx.drawImage(crest, 48, 38, 90, 90);
     }
 
-    ctx.fillStyle = '#ffd02c';
+    ctx.fillStyle = accentColor;
     ctx.font = 'bold 38px "Oswald", Impact, Arial, sans-serif';
-    ctx.fillText('PEGASUS BASKETBALL ACADEMY', 162, 78);
+    ctx.fillText(isGirl ? 'PEGASUS GIRLS' : 'PEGASUS BASKETBALL ACADEMY', 162, 78);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 21px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('TANAH BUMBU  •  ONE FOR ALL', 162, 112);
+    ctx.fillText(isGirl ? 'BASKETBALL ACADEMY  •  TANAH BUMBU' : 'TANAH BUMBU  •  ONE FOR ALL', 162, 112);
 
-    ctx.fillStyle = '#f5b800';
+    ctx.fillStyle = badgeBg;
     ctx.fillRect(W - 224, 52, 176, 44);
-    ctx.fillStyle = '#05152e';
+    ctx.fillStyle = badgeText;
     ctx.font = 'bold 19px Arial, sans-serif';
     ctx.fillText('KTA DIGITAL', W - 196, 81);
 
-    ctx.fillStyle = 'rgba(255,208,44,0.65)';
+    ctx.fillStyle = isGirl ? 'rgba(244,114,182,0.7)' : 'rgba(255,208,44,0.65)';
     ctx.fillRect(44, 154, W - 88, 3);
 
-    // Optional Photo Box on left
+    // Photo Box on left
     const photoX = 48;
     const photoY = 194;
     const photoW = 190;
     const photoH = 248;
-    ctx.fillStyle = '#ffd02c';
+    ctx.fillStyle = accentColor;
     ctx.fillRect(photoX - 4, photoY - 4, photoW + 8, photoH + 8);
     ctx.fillStyle = '#0a2347';
     ctx.fillRect(photoX, photoY, photoW, photoH);
@@ -459,7 +472,7 @@
     ctx.font = 'bold 15px Arial, sans-serif';
     ctx.fillText('NOMOR KARTU TANDA ANGGOTA', tx, 206);
 
-    ctx.fillStyle = '#ffd02c';
+    ctx.fillStyle = accentColor;
     ctx.font = 'bold 48px "Oswald", Impact, Arial, sans-serif';
     ctx.fillText(participant.noKta, tx, 258);
 
@@ -548,12 +561,12 @@
     // Footer bar
     ctx.fillStyle = 'rgba(0,0,0,0.38)';
     ctx.fillRect(0, H - 68, W, 68);
-    ctx.fillStyle = '#ffd02c';
+    ctx.fillStyle = accentColor;
     ctx.fillRect(0, H - 68, W, 4);
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '600 17px Arial, sans-serif';
-    ctx.fillText('Kartu anggota resmi Pegasus Basketball Academy Tanah Bumbu', 48, H - 26);
-    ctx.fillStyle = '#ffd02c';
+    ctx.fillText(isGirl ? 'Kartu anggota resmi Pegasus Girls Basketball Academy Tanah Bumbu' : 'Kartu anggota resmi Pegasus Basketball Academy Tanah Bumbu', 48, H - 26);
+    ctx.fillStyle = accentColor;
     ctx.font = 'bold 17px Arial, sans-serif';
     ctx.fillText(`STATUS: ${(participant.status || 'AKTIF').toUpperCase()}`, W - 208, H - 26);
 
@@ -818,6 +831,7 @@
         <td style="mso-number-format:'\\@';">${escX(p.nik || '-')}</td>
         <td style="mso-number-format:'\\@';">${escX(p.username)}</td>
         <td>${escX(p.fullName)}</td>
+        <td>${escX(p.gender || 'Laki-laki')}</td>
         <td>${escX(p.nickname)}</td>
         <td>${escX(p.birthPlace)}</td>
         <td>${escX(p.birthDate)}</td>
@@ -843,6 +857,7 @@
               <th>NIK</th>
               <th>Username</th>
               <th>Nama Lengkap</th>
+              <th>Jenis Kelamin</th>
               <th>Nama Panggilan</th>
               <th>Tempat Lahir</th>
               <th>Tanggal Lahir</th>

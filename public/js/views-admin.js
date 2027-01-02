@@ -256,6 +256,7 @@
           <div class="form-group full"><label>NIK (Sesuai KIA — 16 Digit, Opsional untuk Manual)</label><input type="text" id="ap-nik" class="form-control" inputmode="numeric" maxlength="16" placeholder="16 digit angka" /></div>
           <div class="form-group full"><label>Nama Lengkap <span class="req">*</span></label><input type="text" id="ap-name" class="form-control" required /></div>
           <div class="form-group"><label>Nama Panggilan <span class="req">*</span></label><input type="text" id="ap-nick" class="form-control" required /></div>
+          <div class="form-group"><label>Jenis Kelamin <span class="req">*</span></label><select id="ap-gender" class="form-control"><option value="Laki-laki">Laki-laki (Pegasus)</option><option value="Perempuan">Perempuan (Pegasus Girls)</option></select></div>
           <div class="form-group"><label>No. WA Aktif <span class="req">*</span></label><input type="tel" id="ap-phone" class="form-control" required /></div>
           <div class="form-group"><label>Tempat Lahir <span class="req">*</span></label><input type="text" id="ap-bp" class="form-control" required /></div>
           <div class="form-group"><label>Tanggal Lahir <span class="req">*</span></label><input type="date" id="ap-bd" class="form-control" required /></div>
@@ -313,6 +314,7 @@
         }
         const res = await API.adminCreateParticipant({
           nik: document.getElementById('ap-nik').value.replace(/\D/g, '').trim(),
+          gender: document.getElementById('ap-gender').value,
           fullName: document.getElementById('ap-name').value.trim(),
           nickname: document.getElementById('ap-nick').value.trim(),
           phone: document.getElementById('ap-phone').value.trim(),
@@ -353,6 +355,7 @@
           <div class="form-group full"><label>NIK (Sesuai KIA — 16 Digit)</label><input type="text" id="ep-nik" class="form-control" inputmode="numeric" maxlength="16" value="${esc(p.nik || '')}" placeholder="16 digit angka" /></div>
           <div class="form-group full"><label>Nama Lengkap <span class="req">*</span></label><input type="text" id="ep-name" class="form-control" value="${esc(p.fullName)}" required /></div>
           <div class="form-group"><label>Nama Panggilan <span class="req">*</span></label><input type="text" id="ep-nick" class="form-control" value="${esc(p.nickname)}" required /></div>
+          <div class="form-group"><label>Jenis Kelamin <span class="req">*</span></label><select id="ep-gender" class="form-control"><option value="Laki-laki" ${p.gender !== 'Perempuan' ? 'selected' : ''}>Laki-laki (Pegasus)</option><option value="Perempuan" ${p.gender === 'Perempuan' ? 'selected' : ''}>Perempuan (Pegasus Girls)</option></select></div>
           <div class="form-group"><label>No. WA Aktif <span class="req">*</span></label><input type="tel" id="ep-phone" class="form-control" value="${esc(p.phone)}" required /></div>
           <div class="form-group"><label>Tempat Lahir <span class="req">*</span></label><input type="text" id="ep-bp" class="form-control" value="${esc(p.birthPlace)}" required /></div>
           <div class="form-group"><label>Tanggal Lahir <span class="req">*</span></label><input type="date" id="ep-bd" class="form-control" value="${esc(p.birthDate)}" required /></div>
@@ -391,6 +394,7 @@
       try {
         const payload = {
           nik: document.getElementById('ep-nik').value.replace(/\D/g, '').trim(),
+          gender: document.getElementById('ep-gender').value,
           fullName: document.getElementById('ep-name').value.trim(),
           nickname: document.getElementById('ep-nick').value.trim(),
           phone: document.getElementById('ep-phone').value.trim(),
@@ -482,7 +486,7 @@
                             ? `<img src="${esc(p.photoPath)}" alt="" style="width:36px;height:44px;border-radius:6px;object-fit:cover;border:1.5px solid var(--gold-500);flex-shrink:0;" onerror="this.outerHTML='<div title=&quot;Format foto tidak terbaca (${esc(p.photoFileName || 'HEIC')}). Klik Edit untuk ganti JPG/PNG.&quot; style=&quot;width:36px;height:44px;border-radius:6px;background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.62rem;flex-shrink:0;text-align:center;&quot;>HEIC</div>'" />`
                             : `<div style="width:36px;height:44px;border-radius:6px;background:var(--navy-900);color:var(--gold-400);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.78rem;flex-shrink:0;">${esc((p.nickname || 'P').slice(0, 2).toUpperCase())}</div>`
                         }
-                        <div><strong>${esc(p.fullName)}</strong><br/><span style="font-size:0.76rem;color:var(--ink-500);">Panggilan: ${esc(p.nickname)}${p.nik ? ` • NIK: <code>${esc(p.nik)}</code>` : ''}</span></div>
+                        <div><strong>${esc(p.fullName)}</strong> ${p.gender === 'Perempuan' ? '<span class="badge" style="background:#fce7f3;color:#be185d;font-size:0.62rem;padding:2px 6px;">Girls</span>' : ''}<br/><span style="font-size:0.76rem;color:var(--ink-500);">Panggilan: ${esc(p.nickname)}${p.nik ? ` • NIK: <code>${esc(p.nik)}</code>` : ''}</span></div>
                       </div>
                     </td>
                     <td>${esc(p.birthPlace)}, ${esc(Utils.formatDate(p.birthDate))}<br/><span style="font-size:0.76rem;color:var(--ink-500);">${esc(Utils.calcAge(p.birthDate))} thn</span></td>

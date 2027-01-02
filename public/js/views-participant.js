@@ -2,15 +2,17 @@
   const esc = (s) => Utils.esc(s);
 
   function renderKtaCardHtml(p) {
+    const isGirl = p.gender === 'Perempuan';
+    const crestSrc = isGirl ? '/assets/pegasus-girls-crest.jpg' : '/assets/pegasus-crest.png';
     const initials = String(p.fullName || 'PB').split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
     return `
-      <div class="kta-card">
+      <div class="kta-card ${isGirl ? 'kta-girl' : ''}">
         <div class="kta-head">
           <div class="kta-brand">
-            <img src="/assets/pegasus-crest.png" alt="Logo Pegasus" />
+            <img src="${crestSrc}" alt="${isGirl ? 'Logo Pegasus Girls' : 'Logo Pegasus'}" />
             <div>
-              <div class="kta-brand-title">PEGASUS BASKETBALL</div>
-              <div class="kta-brand-sub">ACADEMY • TANAH BUMBU</div>
+              <div class="kta-brand-title">${isGirl ? 'PEGASUS GIRLS' : 'PEGASUS BASKETBALL'}</div>
+              <div class="kta-brand-sub">${isGirl ? 'BASKETBALL ACADEMY • TANAH BUMBU' : 'ACADEMY • TANAH BUMBU'}</div>
             </div>
           </div>
           <span class="kta-tag">KTA Digital</span>
@@ -38,8 +40,8 @@
         </div>
 
         <div class="kta-foot">
-          <span>One For All • Kartu Anggota Resmi</span>
-          <span style="color:var(--gold-400);font-weight:800;">STATUS: ${esc((p.status || 'AKTIF').toUpperCase())}</span>
+          <span>${isGirl ? 'Pegasus Girls • Kartu Anggota Resmi' : 'One For All • Kartu Anggota Resmi'}</span>
+          <span style="color:${isGirl ? '#f472b6' : 'var(--gold-400)'};font-weight:800;">STATUS: ${esc((p.status || 'AKTIF').toUpperCase())}</span>
         </div>
       </div>
     `;
@@ -161,6 +163,7 @@
               <div class="profile-kv" style="margin-bottom:22px;">
                 <div class="kv-item"><div class="kv-label">Nama Lengkap</div><div class="kv-value">${esc(participant.fullName)}</div></div>
                 <div class="kv-item"><div class="kv-label">NIK (Sesuai KIA)</div><div class="kv-value">${esc(participant.nik || '-')}</div></div>
+                <div class="kv-item"><div class="kv-label">Jenis Kelamin</div><div class="kv-value">${esc(participant.gender || 'Laki-laki')}</div></div>
                 <div class="kv-item"><div class="kv-label">Nama Panggilan</div><div class="kv-value">${esc(participant.nickname)}</div></div>
                 <div class="kv-item"><div class="kv-label">Tempat, Tanggal Lahir</div><div class="kv-value">${esc(participant.birthPlace)}, ${esc(Utils.formatDate(participant.birthDate))}</div></div>
                 <div class="kv-item"><div class="kv-label">Kelompok Umur</div><div class="kv-value">${esc(participant.ageGroup)}</div></div>
@@ -242,6 +245,14 @@
                   </div>
 
                   <div class="form-group">
+                    <label for="reg-gender">Jenis Kelamin <span class="req">*</span></label>
+                    <select id="reg-gender" class="form-control" required>
+                      <option value="Laki-laki">Laki-laki (Pegasus)</option>
+                      <option value="Perempuan">Perempuan (Pegasus Girls)</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
                     <label for="reg-phone">No. WA Aktif <span class="req">*</span></label>
                     <input type="tel" id="reg-phone" class="form-control" placeholder="Contoh: 081251234567" required />
                   </div>
@@ -288,13 +299,13 @@
                   </div>
 
                   <div class="form-group full">
-                    <label>Upload Foto Peserta <span style="color:var(--ink-500);font-weight:600;">(Opsional — ditampilkan di KTA Digital)</span></label>
+                    <label>Upload Foto Peserta <span class="req">*</span> <span style="color:var(--ink-500);font-weight:600;">(Wajib — ditampilkan di KTA Digital)</span></label>
                     <label class="file-drop" for="reg-photofile" style="padding:14px;">
                       <div style="color:var(--gold-600);">${Icon('image', 24)}</div>
-                      <div style="font-weight:700;color:var(--navy-900);">Pilih foto atlet (opsional, tidak wajib)</div>
-                      <div class="form-hint">Format yang didukung: JPG, PNG, atau WEBP (hindari format HEIC iPhone)</div>
+                      <div style="font-weight:700;color:var(--navy-900);">Klik untuk pilih foto atlet (wajib)</div>
+                      <div class="form-hint">Format yang didukung: JPG, PNG, atau WEBP (otomatis dikompres hemat storage, hindari HEIC iPhone)</div>
                       <div class="file-drop-name" id="reg-photo-name">Belum ada foto dipilih</div>
-                      <input type="file" id="reg-photofile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
+                      <input type="file" id="reg-photofile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required />
                     </label>
                   </div>
                 </div>
@@ -391,6 +402,12 @@
         return;
       }
 
+      const pFile = photoInput.files[0];
+      if (!pFile) {
+        Utils.toast('Foto peserta wajib diupload (format JPG, PNG, atau WEBP).', 'error');
+        return;
+      }
+
       btn.disabled = true;
       btn.textContent = 'Mengompres & memproses...';
       try {
@@ -407,20 +424,16 @@
           savedInfo = `Dokumen: ${Utils.formatBytes(docProcessed.originalBytes)} → ${Utils.formatBytes(docProcessed.compressedBytes)}`;
         }
 
-        let photoDataUrl = '';
-        let photoFileName = '';
-        const pFile = photoInput.files[0];
-        if (pFile) {
-          const processed = await Utils.preparePhotoForUpload(pFile);
-          photoFileName = processed.fileName;
-          photoDataUrl = processed.dataUrl;
-          if (processed.isCompressed && processed.originalBytes > processed.compressedBytes) {
-            savedInfo += `${savedInfo ? ' | ' : ''}Foto: ${Utils.formatBytes(processed.originalBytes)} → ${Utils.formatBytes(processed.compressedBytes)}`;
-          }
+        const processed = await Utils.preparePhotoForUpload(pFile);
+        const photoFileName = processed.fileName;
+        const photoDataUrl = processed.dataUrl;
+        if (processed.isCompressed && processed.originalBytes > processed.compressedBytes) {
+          savedInfo += `${savedInfo ? ' | ' : ''}Foto: ${Utils.formatBytes(processed.originalBytes)} → ${Utils.formatBytes(processed.compressedBytes)}`;
         }
 
         const res = await API.register({
           nik: nikVal,
+          gender: container.querySelector('#reg-gender').value,
           fullName: container.querySelector('#reg-fullname').value.trim(),
           nickname: container.querySelector('#reg-nickname').value.trim(),
           phone: container.querySelector('#reg-phone').value.trim(),
@@ -604,6 +617,7 @@
           <div class="profile-kv">
             <div class="kv-item"><div class="kv-label">No. KTA Digital</div><div class="kv-value" style="color:var(--red-600);">${esc(participant.noKta)}</div></div>
             <div class="kv-item"><div class="kv-label">NIK (Sesuai KIA)</div><div class="kv-value">${esc(participant.nik || '-')}</div></div>
+            <div class="kv-item"><div class="kv-label">Jenis Kelamin</div><div class="kv-value">${esc(participant.gender || 'Laki-laki')}</div></div>
             <div class="kv-item"><div class="kv-label">Username Login</div><div class="kv-value">${esc(participant.username)}</div></div>
             <div class="kv-item"><div class="kv-label">Nama Lengkap</div><div class="kv-value">${esc(participant.fullName)}</div></div>
             <div class="kv-item"><div class="kv-label">Nama Panggilan</div><div class="kv-value">${esc(participant.nickname)}</div></div>
