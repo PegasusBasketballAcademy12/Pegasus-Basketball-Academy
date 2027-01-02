@@ -1225,6 +1225,21 @@ table.data-table tbody tr:hover { background: #f8fafc; }
   border: 2px solid rgba(255, 208, 44, 0.7);
 }
 
+.kta-card.kta-girl {
+  background:
+    radial-gradient(circle at 86% 18%, rgba(244, 114, 182, 0.34), transparent 42%),
+    radial-gradient(circle at 12% 90%, rgba(190, 24, 93, 0.48), transparent 50%),
+    linear-gradient(135deg, #090d24 0%, #1d1440 54%, #831843 100%);
+  border-color: rgba(244, 114, 182, 0.85);
+}
+.kta-card.kta-girl::after { content: 'PEGASUS GIRLS'; }
+.kta-card.kta-girl .kta-head { border-bottom-color: rgba(244, 114, 182, 0.6); }
+.kta-card.kta-girl .kta-brand img { border-color: #f472b6; }
+.kta-card.kta-girl .kta-brand-sub { color: #f472b6; }
+.kta-card.kta-girl .kta-tag { background: #ec4899; color: #fff; }
+.kta-card.kta-girl .kta-photo-frame { border-color: #f472b6; }
+.kta-card.kta-girl .kta-num { color: #f472b6; }
+
 .kta-card::after {
   content: 'ONE FOR ALL';
   position: absolute;
