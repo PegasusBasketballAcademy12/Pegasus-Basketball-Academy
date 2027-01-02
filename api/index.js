@@ -232,6 +232,7 @@ const mapParticipant = (r, signedDocUrl = null) => ({
   id: r.id,
   noKta: r.no_kta,
   nik: r.nik || '',
+  gender: r.gender || 'Laki-laki',
   username: r.username,
   fullName: r.full_name,
   nickname: r.nickname,
@@ -452,6 +453,7 @@ module.exports = async (req, res) => {
     if (route === '/api/register' && method === 'POST') {
       const body = await readBody(req);
       const nik = String(body.nik || '').replace(/\D/g, '').trim();
+      const gender = body.gender === 'Perempuan' ? 'Perempuan' : 'Laki-laki';
       const fullName = String(body.fullName || '').trim();
       const nickname = String(body.nickname || '').trim();
       const birthPlace = String(body.birthPlace || '').trim();
@@ -463,6 +465,9 @@ module.exports = async (req, res) => {
       }
       if (!fullName || !nickname || !birthPlace || !birthDate || !phone) {
         return sendJson(res, 400, { error: 'Mohon lengkapi semua data wajib pada formulir registrasi.' });
+      }
+      if (!body.photoDataUrl) {
+        return sendJson(res, 400, { error: 'Foto peserta wajib diupload (format JPG, PNG, atau WEBP).' });
       }
 
       // Cek apakah NIK sudah terdaftar di database
@@ -490,6 +495,7 @@ module.exports = async (req, res) => {
           body: {
             no_kta: noKta,
             nik,
+            gender,
             username,
             password_hash: pwHash,
             full_name: fullName,
@@ -754,6 +760,7 @@ module.exports = async (req, res) => {
       if (route === '/api/admin/participants' && method === 'POST') {
         const body = await readBody(req);
         const nik = String(body.nik || '').replace(/\D/g, '').trim();
+        const gender = body.gender === 'Perempuan' ? 'Perempuan' : 'Laki-laki';
         const fullName = String(body.fullName || '').trim();
         const nickname = String(body.nickname || '').trim();
         const birthPlace = String(body.birthPlace || '').trim();
@@ -790,6 +797,7 @@ module.exports = async (req, res) => {
             body: {
               no_kta: noKta,
               nik,
+              gender,
               username,
               password_hash: pwHash,
               full_name: fullName,
@@ -846,6 +854,7 @@ module.exports = async (req, res) => {
           patch.nik = nikClean;
         }
         if (body.fullName !== undefined && String(body.fullName).trim()) patch.full_name = String(body.fullName).trim();
+        if (body.gender === 'Perempuan' || body.gender === 'Laki-laki') patch.gender = body.gender;
         if (body.nickname !== undefined && String(body.nickname).trim()) patch.nickname = String(body.nickname).trim();
         if (body.birthPlace !== undefined && String(body.birthPlace).trim()) patch.birth_place = String(body.birthPlace).trim();
         if (body.birthDate !== undefined && String(body.birthDate).trim()) patch.birth_date = String(body.birthDate).trim();
