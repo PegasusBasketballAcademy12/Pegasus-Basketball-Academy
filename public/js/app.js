@@ -303,9 +303,26 @@
     renderHeroSlider();
   }
 
-  async function navigate(route, pushHash = true) {
+  async function navigate(rawRoute, pushHash = true) {
+    const cleanHash = String(rawRoute || 'beranda').replace(/^#/, '');
+    if (cleanHash.startsWith('verifikasi/')) {
+      const ktaCode = decodeURIComponent(cleanHash.slice('verifikasi/'.length)).trim();
+      state.route = 'verifikasi';
+      if (pushHash && window.location.hash !== `#${cleanHash}`) {
+        window.location.hash = `#${cleanHash}`;
+      }
+      document.getElementById('nav-links')?.classList.remove('open');
+      updateActiveNav();
+      renderHeroSlider();
+      const main = document.getElementById('app-main');
+      await PublicViews.renderVerifyKta(main, state, ktaCode);
+      if (window.hydrateIcons) window.hydrateIcons(main);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     const allowed = ['beranda', 'program', 'registrasi', 'login', 'admin', 'galeri', 'tentang', 'pendaftaran-event'];
-    const target = allowed.includes(route) ? route : 'beranda';
+    const target = allowed.includes(cleanHash) ? cleanHash : 'beranda';
     state.route = target;
     if (pushHash && window.location.hash !== `#${target}`) {
       window.location.hash = `#${target}`;

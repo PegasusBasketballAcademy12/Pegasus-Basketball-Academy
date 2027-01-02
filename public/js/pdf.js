@@ -19,46 +19,42 @@
     return `${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)}`;
   }
 
-  function buildQrMatrix(seed, size = 21) {
-    const m = Array.from({ length: size }, () => Array(size).fill(0));
-    function drawFinder(ox, oy) {
-      for (let r = 0; r < 7; r++) {
-        for (let c = 0; c < 7; c++) {
-          const border = r === 0 || r === 6 || c === 0 || c === 6;
-          const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-          m[oy + r][ox + c] = border || center ? 1 : 0;
-        }
-      }
-    }
-    drawFinder(0, 0);
-    drawFinder(size - 7, 0);
-    drawFinder(0, size - 7);
-
-    let hash = 2166136261;
-    for (let i = 0; i < seed.length; i++) {
-      hash ^= seed.charCodeAt(i);
-      hash = Math.imul(hash, 16777619) >>> 0;
-    }
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        if ((r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8)) continue;
-        hash ^= (r * 31 + c * 17 + 7);
-        hash = Math.imul(hash, 16777619) >>> 0;
-        m[r][c] = (hash & 3) !== 0 ? 1 : 0;
-      }
-    }
-    return m;
+  function getVerifyUrl(noKta) {
+    const origin =
+      typeof window !== 'undefined' && window.location && /^https?:\/\//i.test(window.location.origin)
+        ? window.location.origin
+        : 'https://pegasus-basketball-academy.vercel.app';
+    return `${origin}/#verifikasi/${encodeURIComponent(String(noKta || '').trim())}`;
   }
 
-  function qrSvg(seed, pixelSize = 72) {
+  // Real ISO/IEC 18004 Scannable QR Matrix via MIT qrcode-generator (public/js/qrcode.js)
+  function buildQrMatrix(text) {
+    if (typeof window.qrcode === 'function') {
+      const qr = window.qrcode(0, 'M');
+      qr.addData(String(text || ''));
+      qr.make();
+      const count = qr.getModuleCount();
+      const mat = Array.from({ length: count }, (_, r) =>
+        Array.from({ length: count }, (_, c) => (qr.isDark(r, c) ? 1 : 0))
+      );
+      return mat;
+    }
+    // Safe minimal fallback if qrcode.js is missing
     const size = 21;
-    const mat = buildQrMatrix(seed, size);
-    const cell = pixelSize / size;
+    return Array.from({ length: size }, () => Array(size).fill(0));
+  }
+
+  function qrSvg(data, pixelSize = 72) {
+    const mat = buildQrMatrix(data);
+    const count = mat.length;
+    const quiet = 2;
+    const total = count + quiet * 2;
+    const cell = pixelSize / total;
     let rects = '';
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
         if (mat[r][c]) {
-          rects += `<rect x="${(c * cell).toFixed(2)}" y="${(r * cell).toFixed(2)}" width="${(cell + 0.1).toFixed(2)}" height="${(cell + 0.1).toFixed(2)}" fill="#081e3f"/>`;
+          rects += `<rect x="${((c + quiet) * cell).toFixed(2)}" y="${((r + quiet) * cell).toFixed(2)}" width="${(cell + 0.08).toFixed(2)}" height="${(cell + 0.08).toFixed(2)}" fill="#081e3f"/>`;
         }
       }
     }
@@ -538,24 +534,33 @@
     drawMeta('TEMPAT, TGL LAHIR', `${participant.birthPlace}, ${Utils.formatDate(participant.birthDate)}`, tx, 412 + extraShift);
     drawMeta('JENIS KELAMIN', participant.gender || 'Laki-laki', tx, 474 + extraShift);
 
-    // QR Code right side
-    const qrSize = 166;
-    const qrX = W - qrSize - 50;
-    const qrY = 226;
+    // Real Scannable QR Code -> links directly to #verifikasi/<noKta>
+    const qrSize = 178;
+    const qrX = W - qrSize - 44;
+    const qrY = 220;
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(qrX - 12, qrY - 12, qrSize + 24, qrSize + 48);
-    const mat = buildQrMatrix(`${participant.noKta}|${participant.username}`, 21);
-    const cell = qrSize / 21;
+    ctx.fillRect(qrX - 14, qrY - 14, qrSize + 28, qrSize + 54);
+    const verifyUrl = getVerifyUrl(participant.noKta);
+    const mat = buildQrMatrix(verifyUrl);
+    const mCount = mat.length;
+    const cell = qrSize / mCount;
     ctx.fillStyle = '#081e3f';
-    for (let r = 0; r < 21; r++) {
-      for (let c = 0; c < 21; c++) {
-        if (mat[r][c]) ctx.fillRect(qrX + c * cell, qrY + r * cell, Math.ceil(cell), Math.ceil(cell));
+    for (let r = 0; r < mCount; r++) {
+      for (let c = 0; c < mCount; c++) {
+        if (mat[r][c]) {
+          ctx.fillRect(
+            Math.floor(qrX + c * cell),
+            Math.floor(qrY + r * cell),
+            Math.ceil(cell),
+            Math.ceil(cell)
+          );
+        }
       }
     }
     ctx.fillStyle = '#081e3f';
     ctx.font = 'bold 13px Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`USER: ${participant.username}`, qrX + qrSize / 2, qrY + qrSize + 22);
+    ctx.fillText(`SCAN VERIFIKASI • ${participant.username}`, qrX + qrSize / 2, qrY + qrSize + 24);
     ctx.textAlign = 'left';
 
     // Footer bar
@@ -1110,6 +1115,7 @@
 
   window.PDF = {
     qrSvg,
+    getVerifyUrl,
     buildAutoDeskripsi,
     downloadRegistrationPdf,
     drawKtaCanvas,

@@ -33,6 +33,7 @@
       else localStorage.removeItem(TOKEN_KEYS[role]);
     },
     bootstrap: () => request('/api/bootstrap'),
+    verifyKta: (noKta) => request(`/api/verify/${encodeURIComponent(noKta)}`),
     register: (payload) => request('/api/register', { method: 'POST', body: JSON.stringify(payload) }),
     participantLogin: (username, password) =>
       request('/api/participant/login', { method: 'POST', body: JSON.stringify({ username, password }) }),

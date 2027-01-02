@@ -735,12 +735,131 @@
     });
   }
 
+  // ==================== 6. VERIFIKASI KTA (BUKTI REGISTRASI & KARTU AKSES) ====================
+  async function renderVerifyKta(container, state, noKta) {
+    const { settings } = state.publicData;
+    const cleanKta = String(noKta || '').trim().toUpperCase();
+
+    container.innerHTML = `
+      <div class="page-header-band">
+        <div class="container">
+          <div class="section-eyebrow">Verifikasi QR Code Resmi</div>
+          <h1 class="section-title">Bukti Registrasi & Kartu Akses Peserta</h1>
+          <p class="section-desc">Memeriksa keaslian Nomor KTA <strong>${esc(cleanKta)}</strong> pada database resmi Pegasus Basketball Academy.</p>
+        </div>
+      </div>
+      <section class="section">
+        <div class="container" style="max-width:780px;">
+          <div class="card card-pad" style="text-align:center;color:var(--ink-500);">Memuat data anggota...</div>
+        </div>
+      </section>
+    `;
+
+    try {
+      const res = await API.verifyKta(cleanKta);
+      const p = res.participant;
+      const isGirl = p.gender === 'Perempuan';
+      const crestSrc = isGirl ? '/assets/pegasus-girls-crest.jpg' : '/assets/pegasus-crest.png';
+      const accent = isGirl ? '#ec4899' : '#f5b800';
+      const initials = String(p.fullName || 'PB').split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+
+      container.innerHTML = `
+        <div class="page-header-band" style="background:${isGirl ? 'linear-gradient(135deg,#090d24,#831843)' : 'linear-gradient(135deg,var(--navy-900),var(--navy-800))'};border-bottom-color:${accent};">
+          <div class="container" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+            <img src="${crestSrc}" alt="Logo Pegasus" style="width:64px;height:64px;border-radius:12px;border:2px solid ${accent};object-fit:cover;" />
+            <div>
+              <div class="section-eyebrow" style="color:${accent};">${isGirl ? 'Pegasus Girls • Verifikasi Resmi' : 'Verifikasi Resmi PBA'}</div>
+              <h1 class="section-title" style="font-size:clamp(1.45rem,3vw,2.1rem);">Bukti Registrasi & Kartu Akses Peserta</h1>
+            </div>
+          </div>
+        </div>
+
+        <section class="section">
+          <div class="container" style="max-width:800px;">
+            <div class="card card-pad" style="border-top:5px solid #16a34a;">
+              <div class="alert alert-success" style="margin-bottom:20px;">
+                ${Icon('checkCircle', 22)}
+                <div>
+                  <strong>ANGGOTA RESMI TERVERIFIKASI!</strong><br/>
+                  Data di bawah ini terdaftar sah di sistem <strong>Pegasus Basketball Academy Tanah Bumbu</strong>.
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;background:linear-gradient(135deg,${isGirl ? '#1d1440,#831843' : '#081e3f,#0d2f61'});color:#fff;padding:22px;border-radius:14px;border:2px solid ${accent};margin-bottom:22px;">
+                <div style="width:96px;height:124px;border-radius:10px;border:2.5px solid ${accent};overflow:hidden;background:#081e3f;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:2rem;color:${accent};flex-shrink:0;">
+                  ${p.photoPath ? `<img src="${esc(p.photoPath)}" alt="${esc(p.nickname)}" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.innerHTML='${esc(initials)}'" />` : esc(initials)}
+                </div>
+                <div style="flex:1;min-width:200px;">
+                  <div style="font-size:0.74rem;letter-spacing:0.12em;color:#cbd5e1;text-transform:uppercase;font-weight:700;">Nomor KTA Digital</div>
+                  <div style="font-family:var(--font-display);font-size:2rem;font-weight:700;color:${accent};line-height:1.1;">${esc(p.noKta)}</div>
+                  <div style="font-size:1.25rem;font-weight:800;text-transform:uppercase;margin:6px 0 8px;">${esc(p.fullName)}</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <span class="badge badge-green">STATUS: ${esc((p.status || 'Aktif').toUpperCase())}</span>
+                    <span class="badge" style="background:${isGirl ? '#fce7f3' : '#dbeafe'};color:${isGirl ? '#be185d' : '#1d4ed8'};">${esc(p.gender || 'Laki-laki')}</span>
+                    <span class="badge badge-gold">${esc(p.ageGroup)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="profile-kv" style="margin-bottom:22px;">
+                <div class="kv-item"><div class="kv-label">No. KTA Digital</div><div class="kv-value" style="color:var(--red-600);">${esc(p.noKta)}</div></div>
+                <div class="kv-item"><div class="kv-label">Username Login</div><div class="kv-value"><code>${esc(p.username)}</code></div></div>
+                <div class="kv-item"><div class="kv-label">Nama Lengkap</div><div class="kv-value">${esc(p.fullName)}</div></div>
+                <div class="kv-item"><div class="kv-label">Nama Panggilan</div><div class="kv-value">${esc(p.nickname)}</div></div>
+                <div class="kv-item"><div class="kv-label">Jenis Kelamin</div><div class="kv-value">${esc(p.gender || 'Laki-laki')}</div></div>
+                <div class="kv-item"><div class="kv-label">Kelompok Umur</div><div class="kv-value">${esc(p.ageGroup)}</div></div>
+                <div class="kv-item"><div class="kv-label">Tempat, Tanggal Lahir</div><div class="kv-value">${esc(p.birthPlace)}, ${esc(Utils.formatDate(p.birthDate))}</div></div>
+                <div class="kv-item"><div class="kv-label">Tanggal Registrasi</div><div class="kv-value">${esc(Utils.formatDate(p.registeredAt))}</div></div>
+              </div>
+
+              <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+                <button type="button" class="btn btn-red" id="btn-verify-pdf">${Icon('download', 16)} Unduh PDF Bukti Registrasi</button>
+                <button type="button" class="btn btn-blue" data-nav="login">${Icon('user', 16)} Login Portal Peserta</button>
+                <a href="${esc(Utils.waLink(settings.adminPhone || '6281258482194', `Halo Admin PBA, saya menanyakan verifikasi KTA ${p.noKta} (${p.fullName}).`))}" target="_blank" rel="noopener" class="btn btn-gold">${Icon('whatsapp', 16)} Hubungi Admin</a>
+              </div>
+              <p style="text-align:center;font-size:0.76rem;color:var(--ink-500);margin:14px 0 0;">Demi keamanan data pribadi, NIK, password, nomor telepon, dan dokumen KIA/KK tidak ditampilkan pada halaman verifikasi publik.</p>
+            </div>
+          </div>
+        </section>
+      `;
+
+      container.querySelector('#btn-verify-pdf')?.addEventListener('click', () => {
+        PDF.downloadRegistrationPdf(
+          Object.assign({}, p, { nik: '(Privat)', phone: '(Privat)', docType: p.docType || 'Terverifikasi' }),
+          '(Sesuai akun peserta)',
+          settings
+        );
+        Utils.toast('PDF Bukti Registrasi berhasil diunduh.');
+      });
+    } catch (err) {
+      container.innerHTML = `
+        <div class="page-header-band">
+          <div class="container">
+            <div class="section-eyebrow">Verifikasi KTA</div>
+            <h1 class="section-title">KTA Tidak Ditemukan</h1>
+          </div>
+        </div>
+        <section class="section">
+          <div class="container" style="max-width:640px;">
+            <div class="empty-state">
+              <div style="color:var(--red-600);margin-bottom:10px;">${Icon('shield', 40)}</div>
+              <h2 style="font-family:var(--font-display);text-transform:uppercase;color:var(--navy-900);margin:0 0 8px;">Nomor KTA "${esc(cleanKta)}" Tidak Terdaftar</h2>
+              <p style="margin:0 0 18px;">${esc(err.message || 'Pastikan QR code berasal dari KTA resmi Pegasus Basketball Academy.')}</p>
+              <button type="button" class="btn btn-navy" data-nav="beranda">Kembali ke Beranda</button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+  }
+
   window.PublicViews = {
     renderHome,
     renderPrograms,
     renderGallery,
     renderAbout,
     renderEventRegistration,
+    renderVerifyKta,
     showSearchResults,
     openEventModal
   };

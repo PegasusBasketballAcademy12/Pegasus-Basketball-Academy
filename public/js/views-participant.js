@@ -34,7 +34,7 @@
             </div>
           </div>
           <div class="kta-qr-box">
-            ${PDF.qrSvg(`${p.noKta}|${p.username}`, 72)}
+            ${PDF.qrSvg(PDF.getVerifyUrl(p.noKta), 78)}
             <span>${esc(p.username)}</span>
           </div>
         </div>
