@@ -449,6 +449,35 @@ module.exports = async (req, res) => {
       });
     }
 
+    // ---------- PUBLIC KTA QR VERIFICATION ----------
+    let vm;
+    if ((vm = route.match(/^\/api\/verify\/([^/]+)$/)) && method === 'GET') {
+      const noKta = decodeURIComponent(vm[1]).trim().toUpperCase();
+      const row = await sbFirst(
+        `participants?no_kta=ilike.${encodeURIComponent(noKta)}&select=id,no_kta,username,full_name,nickname,gender,birth_place,birth_date,age_group,photo_path,doc_type,status,registered_at`
+      );
+      if (!row) {
+        return sendJson(res, 404, { error: 'Nomor KTA tidak ditemukan pada sistem Pegasus Basketball Academy.' });
+      }
+      return sendJson(res, 200, {
+        verified: true,
+        participant: {
+          noKta: row.no_kta,
+          username: row.username,
+          fullName: row.full_name,
+          nickname: row.nickname,
+          gender: row.gender || 'Laki-laki',
+          birthPlace: row.birth_place,
+          birthDate: row.birth_date,
+          ageGroup: row.age_group,
+          photoPath: row.photo_path || '',
+          docType: row.doc_type || 'KIA',
+          status: row.status || 'Aktif',
+          registeredAt: row.registered_at
+        }
+      });
+    }
+
     // ---------- PUBLIC REGISTER ----------
     if (route === '/api/register' && method === 'POST') {
       const body = await readBody(req);
